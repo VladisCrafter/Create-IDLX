@@ -19,7 +19,6 @@ import java.util.stream.Collectors;
 
 import static com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelPart.*;
 import static com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelPart.PlaceholderType.*;
-import static com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelPart.PlaceholderState.*;
 import static com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelPart.CaptureGroupOperation.*;
 import static com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelPart.CaptureGroupRounding.*;
 import static com.vladiscrafter.createidlx.util.SingleLineDisplaySourceMixinUtils.*;
@@ -36,6 +35,9 @@ public class AttachedLabelProcessingUtils {
     private static final Pattern FR_DECIMAL_PATTERN = Pattern.compile("^\\d?\\.\\d{1,9}$");
     private static final Pattern FR_PERCENT_PATTERN = Pattern.compile("^\\d{1,9}%$");
     private static final Pattern FR_PROPER_PATTERN = Pattern.compile("^\\d{0,9}/[1-9]\\d{0,8}$");
+
+    private static final Pattern FLAGS_ALLOWED = Pattern.compile("['!:]");
+    private static final Pattern FLAGS_PATTERN = Pattern.compile("^'[:!]{0,2}'$");
 
     public static String setToPrimitivePlaceholder() {
         boolean isDollarSignPlaceholderEnabled = CIDLXConfigs.server.enableDollarPlaceholder.get();
@@ -100,7 +102,7 @@ public class AttachedLabelProcessingUtils {
     }
 
     private static void breakDownAndAssembleLabel(String label, String rawInfo, BiFunction<AttachedLabelBreakdownResult, Integer, Boolean> addAction) {
-        ArrayList<AttachedLabelBreakdownResult> sections = moldInfoPartsViaPlaceholders(label, rawInfo);
+        ArrayList<AttachedLabelBreakdownResult> sections = moldInfoPartsIntoPlaceholders(label, rawInfo);
 
         int i = 0;
         for (AttachedLabelBreakdownResult section : sections) {
@@ -110,7 +112,7 @@ public class AttachedLabelProcessingUtils {
 
     public static ArrayList<FlapDisplaySection> breakDownAndAssembleLabelAsSectionList(String label, String rawInfo,
                                                                                        String layoutKey, float maxValueWidth, float valueWidthMod) {
-        ArrayList<AttachedLabelBreakdownResult> sections = moldInfoPartsViaPlaceholders(label, rawInfo);
+        ArrayList<AttachedLabelBreakdownResult> sections = moldInfoPartsIntoPlaceholders(label, rawInfo);
         ArrayList<FlapDisplaySection> result = new ArrayList<>();
 
         if (!sections.isEmpty()) for (AttachedLabelBreakdownResult section : sections)
@@ -204,9 +206,10 @@ public class AttachedLabelProcessingUtils {
             brokenDownLabel.clear();
 
             for (AttachedLabelBreakdownResult part : brokenDownLabelCache) {
-                if (part instanceof Placeholder placeholder && (placeholder.isEscaped() || placeholder.isDisabled())) {
-                    brokenDownLabel.add(new PlainPart(placeholder.isDisabled() ? placeholder.getString()
-                            : placeholder.getString().replaceAll("^\\\\", (removeEscapeBackslash(placeholder) ? "" : "\\\\")), true));
+                if (part instanceof Placeholder placeholder && (placeholder.isEscaped() || !isEnabled(placeholder.type()))) {
+                    brokenDownLabel.add(new PlainPart(!isEnabled(placeholder.type()) ? placeholder.getString()
+                            : placeholder.getString().replaceAll("^\\\\",
+                                (removeEscapeBackslash(placeholder.type()) ? "" : "\\\\")), true));
                 } else brokenDownLabel.add(part);
             }
         }
@@ -215,32 +218,35 @@ public class AttachedLabelProcessingUtils {
     }
 
     public static Placeholder getPlaceholder(String text, int i) {
-        boolean isDollarSignPlaceholderEnabled = CIDLXConfigs.server.enableDollarPlaceholder.get();
-        boolean isBracketsPlaceholderEnabled = CIDLXConfigs.server.enableBracketsPlaceholder.get();
-        boolean isOriginalTrimmingPlaceholderEnabled = CIDLXConfigs.server.enableOriginalTrimmingPlaceholder.get();
-        boolean isShortenedOriginalTrimmingPlaceholderEnabled = CIDLXConfigs.server.enableShortenedOriginalTrimmingPlaceholder.get();
-        boolean isAlternativeTrimmingPlaceholderEnabled = CIDLXConfigs.server.enableAlternativeTrimmingPlaceholder.get();
         boolean isEscapingOfPlaceholdersEnabled = CIDLXConfigs.server.enableEscapingOfPlaceholders.get();
 
         if (text.isEmpty()) return invalid.copy();
 
-        int inI = i;
-        int length = 0;
+        int inI = i, length = 0, pureLength = 0;
         PlaceholderType type = INVALID;
-        PlaceholderState state = UNIDENTIFIED;
         PlaceholderProperties properties = defaultPr.copy();
-        boolean isEscaped = false;
+        PlaceholderFlags flags = defaultFl.copy();
 
         if (text.length() > i + 1 && text.charAt(i) == '\\' && isEscapingOfPlaceholdersEnabled) {
-            isEscaped = true;
+            flags.setEscaped(true);
             length++;
             i++;
         }
 
+        String rfg = getRawFlagsGroup(text, i);
+        if (!rfg.isEmpty()) {
+            flags = processRawFlagsGroup(rfg, flags);
+            length += rfg.length();
+            i += rfg.length();
+        }
+
         if (text.length() > i + 7 && text.charAt(i) == '$' && text.charAt(i + 1) == '{' && text.charAt(i + 2) != '}') {
             Placeholder alt = getAlternativeTrimmingPlaceholder(text, i);
-            if (alt.length() > 0) {
-                length += alt.length();
+            int altLength = alt.length();
+            if (altLength > 0) {
+                length += altLength;
+                pureLength = altLength;
+                i += altLength;
                 type = alt.type();
                 properties = alt.properties();
             }
@@ -251,34 +257,57 @@ public class AttachedLabelProcessingUtils {
             int origLength = original.length();
             if (origLength > 2) {
                 length += origLength;
+                pureLength = origLength;
+                i += origLength;
                 type = original.type();
                 properties = original.properties();
             } else {
                 if (text.charAt(i) == '$') {
                     length += 1;
+                    i += 1;
+                    pureLength = 1;
                     type = DOLLAR;
                 } else if (text.charAt(i) == '{' && (text.length() > i + 1 && text.charAt(i + 1) == '}')) {
                     length += 2;
+                    i += 2;
+                    pureLength = 2;
                     type = BRACKETS;
                 }
             }
         }
 
-        if (type != INVALID) state = ACTIVE;
-
-        if ((type == DOLLAR && !isDollarSignPlaceholderEnabled)
-                || (type == BRACKETS && !isBracketsPlaceholderEnabled)
-                || (type == TRIM && !isOriginalTrimmingPlaceholderEnabled)
-                || (type == TRIM_SHORT && !isShortenedOriginalTrimmingPlaceholderEnabled)
-                || (type == TRIM_ALT && !isAlternativeTrimmingPlaceholderEnabled))
-            state = DISABLED;
-
-        if (isEscaped) {
-            if (length == 1) return invalid.copy();
-            else if (state != DISABLED) state = ESCAPED;
+        rfg = getRawFlagsGroup(text, i);
+        if (!rfg.isEmpty()) {
+            flags = processRawFlagsGroup(rfg, flags);
+            length += rfg.length();
+            i += rfg.length();
         }
 
-        return new Placeholder(text.substring(inI, inI + length), type, state, properties);
+        if (pureLength == 0) return invalid.copy();
+
+        return new Placeholder(text.substring(inI, inI + length), type, properties, flags);
+    }
+
+    private static String getRawFlagsGroup(String text, int i) {
+        String raw = "";
+        boolean read = false;
+        if (i + 1 >= text.length()) return raw;
+
+        while (!read) {
+            if (i >= text.length() || !FLAGS_ALLOWED.matcher("" + text.charAt(i)).matches()) read = true;
+            else raw = raw.concat("" + text.charAt(i));
+            i++;
+        }
+
+        return FLAGS_PATTERN.matcher(raw).matches() ? raw : "";
+    }
+
+    private static PlaceholderFlags processRawFlagsGroup(String raw, PlaceholderFlags flags) {
+        for (char c : raw.toCharArray()) {
+            if (c == '!') flags.setReversed(true);
+            else if (c == ':') flags.setBifurcatable(true);
+        }
+        return flags;
     }
 
     private static Placeholder getOriginalTrimmingPlaceholder(String text, int i) {
@@ -288,6 +317,8 @@ public class AttachedLabelProcessingUtils {
         boolean hasLeftHalf = true, hasRightHalf = true;
         boolean readLeftHalf = false, readRightHalf = false;
         PlaceholderType type = TRIM;
+        PlaceholderProperties properties = defaultPr.copy();
+        PlaceholderFlags flags = defaultFl.copy();
 
         CaptureGroup leftGroup = defaultCG.copy(), rightGroup = defaultCG.copy();
         CaptureGroupOperation leftGroupOperation = NONE, middleGroupOperation = NONE, rightGroupOperation = NONE;
@@ -309,10 +340,12 @@ public class AttachedLabelProcessingUtils {
         }
         if (readLeftHalf && leftGroupRaw.isEmpty()) return invalid.copy();
         if (hasLeftHalf && !hasValidRounding(leftGroupRaw, type)) return invalid.copy();
+        if (!hasLeftHalf) leftGroupOperation = NONE;
         String leftGroupRawNR = cleanUpCaptureGroupRounders(leftGroupRaw);
-        if (!leftGroupRawNR.isEmpty()) {
+        if (hasLeftHalf && !leftGroupRawNR.isEmpty()) {
             leftGroup = assembleCaptureGroup(leftGroupRaw, TRIM, leftGroupOperation);
             if (leftGroup.isInvalid()) return invalid.copy();
+            properties.setLeftGroup(leftGroup);
         }
         /*log(String.format("\n[orig] left CG parsed: '%s' -> %s", leftGroupRaw, leftGroup.asDebugString()));*/
 
@@ -330,31 +363,34 @@ public class AttachedLabelProcessingUtils {
             potentialLength++;
             i++;
         }
-        if (!readRightHalf || rightGroupRaw.isEmpty()) hasRightHalf = false;
-        if (hasRightHalf && !hasValidRounding(rightGroupRaw, type)) return invalid.copy();
+        if (!readRightHalf || rightGroupRaw.isEmpty() || !rightGroupRaw.matches(".*\\d+.*")) hasRightHalf = false;
+        if (hasRightHalf) hasRightHalf = hasValidRounding(rightGroupRaw, type);
+        if (!hasRightHalf) rightGroupOperation = NONE;
         String rightGroupRawNR = cleanUpCaptureGroupRounders(rightGroupRaw);
-        if (!rightGroupRawNR.isEmpty()) {
+        if (hasRightHalf && !rightGroupRawNR.isEmpty()) {
             rightGroup = assembleCaptureGroup(rightGroupRaw, TRIM, rightGroupOperation);
             if (rightGroup.isInvalid()) return invalid.copy();
+            properties.setRightGroup(rightGroup);
         }
         /*log(String.format("[orig] right CG parsed: '%s' -> %s\n", rightGroupRaw, rightGroup.asDebugString()));*/
 
         if (hasRightHalf) length += potentialLength;
 
         middleGroupOperation = (leftGroupOperation == PRESERVE || rightGroupOperation == PRESERVE) ? CUT : PRESERVE;
+        properties.setMiddleGroupOperation(middleGroupOperation);
 
         if (length > 2) raw = text.substring(inI, inI + length);
         if (!hasLeftHalf || !hasRightHalf) type = TRIM_SHORT;
 
-        PlaceholderProperties properties = new PlaceholderProperties(leftGroup, middleGroupOperation, rightGroup);
-
-        return new Placeholder(raw, type, ACTIVE, properties);
+        return new Placeholder(raw, type, properties, flags);
     }
 
     private static Placeholder getAlternativeTrimmingPlaceholder(String text, int i) {
         int lI = i + 2;
         boolean readLeftGroup = false, readRightGroup = false;
         PlaceholderType type = TRIM_ALT;
+        PlaceholderProperties properties = defaultPr.copy();
+        PlaceholderFlags flags = defaultFl.copy();
 
         CaptureGroup leftGroup = defaultCG, rightGroup = defaultCG;
         CaptureGroupOperation[] operations = new CaptureGroupOperation[3];
@@ -386,6 +422,8 @@ public class AttachedLabelProcessingUtils {
         }
         CaptureGroupOperation leftGroupOperation = operations[0], middleGroupOperation = operations[1], rightGroupOperation = operations[2];
         leftGroup.setOperation(leftGroupOperation);
+        properties.setLeftGroup(leftGroup);
+        properties.setMiddleGroupOperation(middleGroupOperation);
 
         String rightGroupRaw = "";
         while (!readRightGroup) {
@@ -401,12 +439,11 @@ public class AttachedLabelProcessingUtils {
         else {
             rightGroup = assembleCaptureGroup(rightGroupRaw, TRIM_ALT, rightGroupOperation);
             if (rightGroup.isInvalid()) return invalid.copy();
+            properties.setRightGroup(rightGroup);
         }
         /*log(String.format("[alt] right CG parsed: '%s' -> %s\n", rightGroupRaw, rightGroupValue));*/
 
-        PlaceholderProperties properties = new PlaceholderProperties(leftGroup, middleGroupOperation, rightGroup);
-
-        return new Placeholder(text.substring(i, lI), type, ACTIVE, properties);
+        return new Placeholder(text.substring(i, lI), type, properties, flags);
     }
 
     private static boolean hasValidRounding(String raw, PlaceholderType type) {
@@ -467,7 +504,7 @@ public class AttachedLabelProcessingUtils {
         return new CaptureGroup(valueType, value, operation, rounding);
     }
 
-    public static ArrayList<AttachedLabelBreakdownResult> moldInfoPartsViaPlaceholders(String label, String rawInfo) {
+    public static ArrayList<AttachedLabelBreakdownResult> moldInfoPartsIntoPlaceholders(String label, String rawInfo) {
         ArrayList<AttachedLabelBreakdownResult> parts = processLabel(label, true, true);
         ArrayList<AttachedLabelBreakdownResult> trimmedInfoParts = new ArrayList<>();
 
@@ -476,32 +513,32 @@ public class AttachedLabelProcessingUtils {
                 trimmedInfoParts.add(part);
                 continue;
             }
+            PlaceholderFlags fl = placeholder.flags();
+            boolean rev = fl.isReversed(), bif = fl.isBifurcatable();
 
             if (placeholder.isPrimitive()) {
-                trimmedInfoParts.add(new ProcessedInfoPart(rawInfo, PlaceholderColoringUtils.getHighlightColor(placeholder)));
+                trimmedInfoParts.add(new ProcessedInfoPart(
+                        rev ? new StringBuilder(rawInfo).reverse().toString() : rawInfo, PlaceholderColoringUtils.getHighlightColor(placeholder)));
                 continue;
             }
 
-            PlaceholderType type = placeholder.type();
             PlaceholderProperties pr = placeholder.properties();
             CaptureGroup leftGroup = pr.leftGroup(), rightGroup = pr.rightGroup();
             int leftGroupValue = unpackCaptureGroupValue(leftGroup, rawInfo), rightGroupValue = unpackCaptureGroupValue(rightGroup, rawInfo);
             CaptureGroupOperation leftGroupOperation = leftGroup.operation(),
                     middleGroupOperation = pr.middleGroupOperation(),
                     rightGroupOperation = rightGroup.operation();
-
             int rL = rawInfo.length();
 
             String leftSub = rawInfo.substring(0, Math.min(leftGroupValue, rL));
             String middleSub = rL > leftGroupValue + rightGroupValue ? rawInfo.substring(leftGroupValue, rL - rightGroupValue) : "";
-            String rightSub = rawInfo.substring(Math.clamp(type == TRIM_ALT ? Math.max(rL - rightGroupValue, leftGroupValue) : rL - rightGroupValue, 0, rL));
-            // TODO 1: per-placeholder toggleable bifurcation (with some kind of ':' modifier, perhaps)
-            // TODO 2: one side's PRESERVE should respect the other's CUT (also toggleable?)
+            String rightSub = rawInfo.substring(Math.clamp(Math.max(rL - rightGroupValue, (bif ? -1 : leftGroupValue)), 0, rL));
 
             String infoPart = ""
                     .concat(leftGroupOperation == PRESERVE ? leftSub : "")
                     .concat(middleGroupOperation == PRESERVE ? middleSub : "")
                     .concat(rightGroupOperation == PRESERVE ? rightSub : "");
+            if (rev) infoPart = new StringBuilder(infoPart).reverse().toString();
 
             trimmedInfoParts.add(new ProcessedInfoPart(infoPart, PlaceholderColoringUtils.getHighlightColor(placeholder)));
         }
@@ -519,23 +556,20 @@ public class AttachedLabelProcessingUtils {
                 : value.intValue();
     }
 
-    public static boolean removeEscapeBackslash(Placeholder placeholder) {
-        boolean isDollarSignPlaceholderEnabled = CIDLXConfigs.server.enableDollarPlaceholder.get();
-        boolean isBracketsPlaceholderEnabled = CIDLXConfigs.server.enableBracketsPlaceholder.get();
-        boolean isOriginalTrimmingPlaceholderEnabled = CIDLXConfigs.server.enableOriginalTrimmingPlaceholder.get();
-        boolean isShortenedOriginalTrimmingPlaceholderEnabled = CIDLXConfigs.server.enableShortenedOriginalTrimmingPlaceholder.get();
-        boolean isAlternativeTrimmingPlaceholderEnabled = CIDLXConfigs.server.enableAlternativeTrimmingPlaceholder.get();
-        boolean isEscapingOfPlaceholdersEnabled = CIDLXConfigs.server.enableEscapingOfPlaceholders.get();
-        /*boolean isEscapingOfDisabledPlaceholdersHidden = CIDLXConfigs.server.hideEscapingOfDisabledPlaceholders.get();*/
-
-        return isEscapingOfPlaceholdersEnabled && /*(isEscapingOfDisabledPlaceholdersHidden ||*/ switch (placeholder.type()) {
-            case DOLLAR -> isDollarSignPlaceholderEnabled;
-            case BRACKETS -> isBracketsPlaceholderEnabled;
-            case TRIM -> isOriginalTrimmingPlaceholderEnabled;
-            case TRIM_SHORT -> isShortenedOriginalTrimmingPlaceholderEnabled;
-            case TRIM_ALT -> isAlternativeTrimmingPlaceholderEnabled;
-            default -> false;
+    public static boolean isEnabled(PlaceholderType type) {
+        return switch (type) {
+            case DOLLAR -> CIDLXConfigs.server.enableDollarPlaceholder.get();
+            case BRACKETS -> CIDLXConfigs.server.enableBracketsPlaceholder.get();
+            case TRIM -> CIDLXConfigs.server.enableOriginalTrimmingPlaceholder.get();
+            case TRIM_SHORT -> CIDLXConfigs.server.enableShortenedOriginalTrimmingPlaceholder.get();
+            case TRIM_ALT -> CIDLXConfigs.server.enableAlternativeTrimmingPlaceholder.get();
+            case INVALID -> true;
         };
+    }
+
+    public static boolean removeEscapeBackslash(PlaceholderType type) {
+        boolean isEscapingOfPlaceholdersEnabled = CIDLXConfigs.server.enableEscapingOfPlaceholders.get();
+        return isEscapingOfPlaceholdersEnabled && isEnabled(type);
     }
 
     public static String constructRawCaptureGroup(CaptureGroup captureGroup, boolean alt, boolean left) {
@@ -547,15 +581,22 @@ public class AttachedLabelProcessingUtils {
             case FLOOR -> !alt ? "-" : "F";
             default -> "";
         };
-
         return String.format((left ? "%2$s%1$s" : "%1$s%2$s"), valuePart, rounder);
+    }
+
+    public static String constructFlagsGroup(PlaceholderFlags placeholderFlags) {
+        boolean reversed = placeholderFlags.isReversed(), bifurcatable = placeholderFlags.isBifurcatable();
+        String flags = (reversed ? "!" : "") + (bifurcatable ? ":" : "");
+        return reversed || bifurcatable ? String.format("'%s'", flags) : "";
     }
 
     public static String constructRawPlaceholder(Placeholder placeholder) {
         PlaceholderType type = placeholder.type();
         PlaceholderProperties properties = placeholder.properties();
+        PlaceholderFlags flags = placeholder.flags();
         CaptureGroup leftGroup = properties.leftGroup(), rightGroup = properties.rightGroup();
         String escaping = placeholder.isEscaped() ? "\\" : "";
+        String flagsGroup = constructFlagsGroup(flags);
 
         String baked = switch (type) {
             case DOLLAR -> "$";
@@ -579,6 +620,6 @@ public class AttachedLabelProcessingUtils {
             default -> "";
         };
 
-        return escaping + baked;
+        return escaping + baked + flagsGroup;
     }
 }

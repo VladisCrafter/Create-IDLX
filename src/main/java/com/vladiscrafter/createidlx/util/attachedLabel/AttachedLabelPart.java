@@ -2,35 +2,34 @@ package com.vladiscrafter.createidlx.util.attachedLabel;
 
 public class AttachedLabelPart {
     public enum PlaceholderType { DOLLAR, BRACKETS, TRIM, TRIM_SHORT, TRIM_ALT, INVALID }
-    public enum PlaceholderState { ACTIVE, ESCAPED, DISABLED, /*ESCAPED_DISABLED, INCOMPLETE, UNOPTIMIZED, SYNTACTICALLY_ERRORSOME,*/ UNIDENTIFIED}
 
     public enum CaptureGroupValueType { CHARS, FR_DECIMAL, FR_PERCENT, FR_PROPER }
     public enum CaptureGroupOperation { CUT, PRESERVE, NONE }
     public enum CaptureGroupRounding { CEIL, FLOOR, AUTO }
 
     public static CaptureGroup defaultCG = new CaptureGroup(CaptureGroupValueType.CHARS, 0, CaptureGroupOperation.NONE, CaptureGroupRounding.AUTO);
-
     public static PlaceholderProperties defaultPr = new PlaceholderProperties(defaultCG, CaptureGroupOperation.NONE, defaultCG);
+    public static PlaceholderFlags defaultFl = new PlaceholderFlags(false, false, false);
 
-    public static Placeholder dollar = new Placeholder("$", PlaceholderType.DOLLAR, PlaceholderState.ACTIVE, defaultPr);
-    public static Placeholder brackets = new Placeholder("{}", PlaceholderType.BRACKETS, PlaceholderState.ACTIVE, defaultPr);
-    public static Placeholder invalid = new Placeholder("", PlaceholderType.INVALID, PlaceholderState.UNIDENTIFIED, defaultPr);
+    public static Placeholder dollar = new Placeholder("$", PlaceholderType.DOLLAR, defaultPr, defaultFl);
+    public static Placeholder brackets = new Placeholder("{}", PlaceholderType.BRACKETS, defaultPr, defaultFl);
+    public static Placeholder invalid = new Placeholder("", PlaceholderType.INVALID, defaultPr, defaultFl);
 
     public static non-sealed class Placeholder implements AttachedLabelBreakdownResult {
         private String raw;
         private PlaceholderType type;
-        private PlaceholderState state;
         private PlaceholderProperties properties;
+        private PlaceholderFlags flags;
 
-        public Placeholder(String raw, PlaceholderType type, PlaceholderState state, PlaceholderProperties properties) {
+        public Placeholder(String raw, PlaceholderType type, PlaceholderProperties properties, PlaceholderFlags flags) {
             this.raw = raw;
             this.type = type;
-            this.state = state;
             this.properties = properties;
+            this.flags = flags;
         }
 
         public Placeholder copy() {
-            return new Placeholder(this.raw, this.type, this.state, this.properties.copy());
+            return new Placeholder(this.raw, this.type, this.properties.copy(), this.flags.copy());
         }
 
         public String getString() {
@@ -55,17 +54,17 @@ public class AttachedLabelPart {
             return reconstruct();
         }
 
-        public PlaceholderState state() {
-            return state;
+        public PlaceholderFlags flags() {
+            return flags;
         }
 
-        public void setState(PlaceholderState state) {
-            this.state = state;
+        public void setState(PlaceholderFlags flags) {
+            this.flags = flags;
             reconstruct();
         }
 
-        public Placeholder withState(PlaceholderState state) {
-            this.state = state;
+        public Placeholder withFlags(PlaceholderFlags flags) {
+            this.flags = flags;
             return reconstruct();
         }
 
@@ -81,10 +80,6 @@ public class AttachedLabelPart {
         public Placeholder withProperties(PlaceholderProperties properties) {
             this.properties = properties;
             return reconstruct();
-        }
-
-        public String asDebugString() {
-            return debug(raw, type.name()) + " | " + state.name() + "\n    - " + properties.asDebugString();
         }
 
         public int length() {
@@ -111,20 +106,8 @@ public class AttachedLabelPart {
             return type == PlaceholderType.BRACKETS || type == PlaceholderType.TRIM_ALT;
         }
 
-        public boolean isState(PlaceholderState comparable) {
-            return state == comparable;
-        }
-
-        /*public boolean isWorking() {
-            return state == PlaceholderState.ACTIVE || state == PlaceholderState.UNOPTIMIZED;
-        }*/
-
         public boolean isEscaped() {
-            return state == PlaceholderState.ESCAPED /*|| state == PlaceholderState.ESCAPED_DISABLED*/;
-        }
-
-        public boolean isDisabled() {
-            return state == PlaceholderState.DISABLED /*|| state == PlaceholderState.ESCAPED_DISABLED*/;
+            return flags.escaped;
         }
 
         public PlaceholderType conditional(boolean alt) {
@@ -140,6 +123,10 @@ public class AttachedLabelPart {
             this.type = conditional(this.isAlternative());
             this.raw = AttachedLabelProcessingUtils.constructRawPlaceholder(this);
             return this;
+        }
+
+        public String asDebugString() {
+            return debug(raw, type.name()) + " | " + flags.asDebugString() + "\n    - " + properties.asDebugString();
         }
     }
 
@@ -272,10 +259,6 @@ public class AttachedLabelPart {
             return this;
         }
 
-        public String asDebugString() {
-            return String.format("{ VT = %s | V = %s | O = %s | R = %s }", valueType, value.toString(), operation, rounding);
-        }
-
         public boolean isFraction() {
             return valueType != CaptureGroupValueType.CHARS;
         }
@@ -284,6 +267,54 @@ public class AttachedLabelPart {
             return valueType == CaptureGroupValueType.CHARS ? value.intValue() < 0 : value.floatValue() > 1.0;
         }
 
+        public String asDebugString() {
+            return String.format("{ VT = %s | V = %s | O = %s | R = %s }", valueType, value.toString(), operation, rounding);
+        }
+
+    }
+
+    public static class PlaceholderFlags {
+        private boolean escaped, reversed, bifurcatable;
+
+        public PlaceholderFlags(boolean escaped, boolean reversed, boolean bifurcatable) {
+            this.escaped = escaped;
+            this.reversed = reversed;
+            this.bifurcatable = bifurcatable;
+        }
+        public PlaceholderFlags copy() {
+            return new PlaceholderFlags(this.escaped, this.reversed, this.bifurcatable);
+        }
+
+        public boolean isEscaped() {
+            return escaped;
+        }
+
+        public void setEscaped(boolean escaped) {
+            this.escaped = escaped;
+        }
+
+        public boolean isReversed() {
+            return reversed;
+        }
+
+        public void setReversed(boolean reversed) {
+            this.reversed = reversed;
+        }
+
+        public boolean isBifurcatable() {
+            return bifurcatable;
+        }
+
+        public void setBifurcatable(boolean bifurcatable) {
+            this.bifurcatable = bifurcatable;
+        }
+
+        public String asDebugString() {
+            return String.format("< ESC = %s | REV = %s | BIF = %s >",
+                    String.valueOf(escaped).toUpperCase().charAt(0),
+                    String.valueOf(reversed).toUpperCase().charAt(0),
+                    String.valueOf(bifurcatable).toUpperCase().charAt(0));
+        }
     }
 
     public record PlainPart(String raw, boolean isFormerlyPlaceholder) implements AttachedLabelBreakdownResult {
@@ -295,12 +326,12 @@ public class AttachedLabelPart {
             return isFormerlyPlaceholder;
         }
 
-        public String asDebugString() {
-            return debug(raw, "PLAIN");
-        }
-
         public int length() {
             return raw.length();
+        }
+
+        public String asDebugString() {
+            return debug(raw, "PLAIN");
         }
     }
 
@@ -313,12 +344,12 @@ public class AttachedLabelPart {
             return color;
         }
 
-        public String asDebugString() {
-            return debug(raw, "PROCESSED");
-        }
-
         public int length() {
             return raw.length();
+        }
+
+        public String asDebugString() {
+            return debug(raw, "PROCESSED");
         }
     }
 
