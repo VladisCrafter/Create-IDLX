@@ -17,7 +17,7 @@ public final class ScrollingTruncatedString {
     public static void draw(GuiGraphics graphics, Font font, Component textC, int textX, int textY, int width, boolean isSourceTypeSelector, long lastStateChangeMillis) {
         if (textC == null) return;
         String text = textC.getString();
-        if (text.isEmpty()) return;
+        if (text.isBlank()) return;
 
         final boolean addMarqueeEffectToTruncatedStrings = CIDLXConfigs.client.addMarqueeEffectToTruncatedStrings.get();
         final long fixedCharTravelTime = (long) CIDLXConfigs.client.fixedCharTravelTime.get();
@@ -29,15 +29,14 @@ public final class ScrollingTruncatedString {
         final boolean isMaximalStringTravelTimeSpecified = maximalStringTravelTime > 0;
         final boolean isMinimalStringTravelTimeSpecified = minimalStringTravelTime > 0;
 
-        int textWidth = font.width(text);
-        int offset = 0;
+        int textWidth = font.width(text), offset;
 
         int availableWidthForCheck = Math.max(0, width - 6);
         int availableWidth = isSourceTypeSelector ? Math.max(0, width - 8) : Math.max(0, width - 10);
 
         if (textWidth <= availableWidthForCheck) {
-            if (isSourceTypeSelector) graphics.drawString(font, text, textX, textY, 0xFFFFFF, true);
-            else graphics.drawString(font, text, textX + 1, textY - 1, 0xFFFFFF, true);
+            if (isSourceTypeSelector) graphics.drawString(font, textC, textX, textY, 0xFFFFFF, true);
+            else graphics.drawString(font, textC, textX + 1, textY - 1, 0xFFFFFF, true);
             return;
         }
 

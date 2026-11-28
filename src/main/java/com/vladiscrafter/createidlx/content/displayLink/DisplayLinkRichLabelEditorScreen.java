@@ -26,6 +26,7 @@ import net.createmod.catnip.gui.AbstractSimiScreen;
 import net.createmod.catnip.gui.ScreenOpener;
 import net.createmod.catnip.gui.UIRenderHelper;
 import net.createmod.catnip.gui.element.ScreenElement;
+import net.createmod.catnip.theme.Color;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -74,6 +75,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     protected SelectionScrollInput leftGroupOperationSelector, middleGroupOperationSelector, rightGroupOperationSelector;
     protected Label leftGroupOperationSelectorLabel, middleGroupOperationSelectorLabel, rightGroupOperationSelectorLabel;
     protected TextureButton resetCaptureGroupsButton;
+    protected RLECheckbox escapedPlaceholderFlagCheckbox, reversedPlaceholderFlagCheckbox, bifurcatablePlaceholderFlagCheckbox;
     protected EditBox previewInputBox;
 
     private long previewOutputStringLastStateChangeMillis = Util.getMillis();
@@ -88,12 +90,20 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     final Component plTypeA = Component.literal("Alternative");
     final Component plValueNone = Component.literal("—");
     final Component plRoundingNone = Component.literal("–");
+    final Component plRoundingTipL = Component.literal("Left Capture Group Rounding");
+    final Component plRoundingTipR = Component.literal("Right Capture Group Rounding");
+    final Component plOperationTipL = Component.literal("Left Capture Group Operation");
+    final Component plOperationTipM = Component.literal("Middle Capture Group Operation");
+    final Component plOperationTipR = Component.literal("Right Capture Group Operation");
     final Component prInputExample = Component.literal("Input Information Example");
     final Component prOutputExample = Component.literal("A Formatted Output Line Will be Displayed Here");
     final List<Component> plOperations = List.of(Component.literal("Cut"), Component.literal("Preserve"), Component.literal("None"));
     final List<Component> plOperationsAlt = List.of(Component.literal("Drop"), Component.literal("Keep"), Component.literal("None"));
     final List<Component> plRoundingsD = List.of(Component.literal("Ceil"), Component.literal("Floor"), Component.literal("Auto"));
     final List<Component> plRoundingsS = List.of(Component.literal("↑"), Component.literal("↓"), Component.literal("⇵"));
+    final Component plFlagEscaped = Component.literal("Escaped");
+    final Component plFlagReversed = Component.literal("Reversed");
+    final Component plFlagBifurcatable = Component.literal("Bifurcatable");
 
     final DefaultClosingMode defaultClosingMode = CIDLXConfigs.client.rleDefaultClosingMode.get();
     final CounterPosition counterPosition = CIDLXConfigs.client.rleCounterPosition.get();
@@ -198,7 +208,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         }
 
         newPlaceholderTabButton = new TextureButton(x + (!placeholders.isEmpty() ? 345 : 171), y + 2, 9, 9, RLE_TABS_NEW, RLE_TABS_NEW_H);
-        newPlaceholderTabButton.withCallback(() -> createNewPlaceholder());
+        newPlaceholderTabButton.withCallback(this::createNewPlaceholder);
         newPlaceholderTabButton.setNonFocusable();
 
         addRenderableWidgets(placeholderTabButtons);
@@ -218,7 +228,8 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
                 leftGroupOperationSelector, leftGroupOperationSelectorLabel,
                 middleGroupOperationSelector, middleGroupOperationSelectorLabel,
                 rightGroupOperationSelector, rightGroupOperationSelectorLabel,
-                resetCaptureGroupsButton);
+                resetCaptureGroupsButton,
+                escapedPlaceholderFlagCheckbox, reversedPlaceholderFlagCheckbox, bifurcatablePlaceholderFlagCheckbox);
 
         placeholderConfigWidgets.stream().filter(Objects::nonNull).forEach(this::removeWidget);
 
@@ -229,8 +240,8 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
 
         int x = guiLeft + 11, y = guiTop + 44;
 
-        standardPlaceholderCheckbox = new RLECheckbox(x + 12, y + 19);
-        alternativePlaceholderCheckbox = new RLECheckbox(x + 12, y + 36);
+        standardPlaceholderCheckbox = new RLECheckbox(x + 12, y + 16);
+        alternativePlaceholderCheckbox = new RLECheckbox(x + 12, y + 37);
 
         standardPlaceholderCheckbox.setLinkedCheckbox(alternativePlaceholderCheckbox);
         alternativePlaceholderCheckbox.setLinkedCheckbox(standardPlaceholderCheckbox);
@@ -247,6 +258,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         leftGroupRoundingScrollInputLabel = new Label(x + 103, y + 17, CommonComponents.EMPTY).withShadow();
         leftGroupRoundingScrollInput = new SelectionScrollInput(x + 98, y + 11, 16, 18);
         leftGroupRoundingScrollInput.forOptions(plRoundingsD).format(plRoundingsS::get);
+        leftGroupRoundingScrollInput.titled(plRoundingTipL.plainCopy().withStyle(s -> s.withColor(HEADER_RGB.getRGB())));
         leftGroupRoundingScrollInput.setState(placeholder.properties().leftGroup().rounding().ordinal());
         leftGroupRoundingScrollInput.calling(i -> onPlaceholderUpdate(psi, placeholder.copy(),
                 placeholder.copy().withProperties(placeholder.properties().copy().withLeftGroup(placeholder.properties().leftGroup().copy()
@@ -263,6 +275,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         rightGroupRoundingScrollInputLabel = new Label(x + 229, y + 17, CommonComponents.EMPTY).withShadow();
         rightGroupRoundingScrollInput = new SelectionScrollInput(x + 224, y + 11, 16, 18);
         rightGroupRoundingScrollInput.forOptions(plRoundingsD).format(plRoundingsS::get);
+        rightGroupRoundingScrollInput.titled(plRoundingTipR.plainCopy().withStyle(s -> s.withColor(HEADER_RGB.getRGB())));
         rightGroupRoundingScrollInput.setState(placeholder.properties().rightGroup().rounding().ordinal());
         rightGroupRoundingScrollInput.calling(i -> onPlaceholderUpdate(psi, placeholder.copy(),
                 placeholder.copy().withProperties(placeholder.properties().copy().withRightGroup(placeholder.properties().rightGroup().copy()
@@ -306,6 +319,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         leftGroupOperationSelector = new SelectionScrollInput(x + 98, y + 32, !alt ? 69 : 44, 18);
         leftGroupOperationSelector.forOptions(!alt ? plOperations : plOperationsAlt).writingTo(leftGroupOperationSelectorLabel)
                 .setState(placeholder.properties().leftGroup().operation().ordinal());
+        leftGroupOperationSelector.titled(plOperationTipL.plainCopy().withStyle(s -> s.withColor(HEADER_RGB.getRGB())));
         leftGroupOperationSelector.calling(s -> selectCaptureGroupOperation(psi, placeholder, 0, s));
         ((SelectionScrollInputAccessor) leftGroupOperationSelector).createidlx$callUpdateTooltip();
 
@@ -314,6 +328,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
             middleGroupOperationSelector = new SelectionScrollInput(x + 147, y + 32, 44, 18);
             middleGroupOperationSelector.forOptions(plOperationsAlt).writingTo(middleGroupOperationSelectorLabel)
                     .setState(placeholder.properties().middleGroupOperation().ordinal());
+            middleGroupOperationSelector.titled(plOperationTipM.plainCopy().withStyle(s -> s.withColor(HEADER_RGB.getRGB())));
             middleGroupOperationSelector.calling(s -> selectCaptureGroupOperation(psi, placeholder, 1, s));
             ((SelectionScrollInputAccessor) middleGroupOperationSelector).createidlx$callUpdateTooltip();
         }
@@ -322,6 +337,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         rightGroupOperationSelector = new SelectionScrollInput(x + (!alt ? 171 : 196), y + 32, !alt ? 69 : 44, 18);
         rightGroupOperationSelector.forOptions(!alt ? plOperations : plOperationsAlt).writingTo(rightGroupOperationSelectorLabel)
                 .setState(placeholder.properties().rightGroup().operation().ordinal());
+        rightGroupOperationSelector.titled(plOperationTipR.plainCopy().withStyle(s -> s.withColor(HEADER_RGB.getRGB())));
         rightGroupOperationSelector.calling(s -> selectCaptureGroupOperation(psi, placeholder, 2, s));
         ((SelectionScrollInputAccessor) rightGroupOperationSelector).createidlx$callUpdateTooltip();
 
@@ -333,13 +349,26 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
             resetCaptureGroupsButton.setNonFocusable();
         }
 
+        escapedPlaceholderFlagCheckbox = new RLECheckbox(x + 253, y + 10);
+        escapedPlaceholderFlagCheckbox.withCallback(() -> togglePlaceholderFlag(psi, placeholder, 0));
+        escapedPlaceholderFlagCheckbox.setOn(placeholder.flags().isEscaped());
+
+        reversedPlaceholderFlagCheckbox = new RLECheckbox(x + 253, y + 25);
+        reversedPlaceholderFlagCheckbox.withCallback(() -> togglePlaceholderFlag(psi, placeholder, 1));
+        reversedPlaceholderFlagCheckbox.setOn(placeholder.flags().isReversed());
+
+        bifurcatablePlaceholderFlagCheckbox = new RLECheckbox(x + 253, y + 40);
+        bifurcatablePlaceholderFlagCheckbox.withCallback(() -> togglePlaceholderFlag(psi, placeholder, 2));
+        bifurcatablePlaceholderFlagCheckbox.setOn(placeholder.flags().isBifurcatable());
+
         addRenderableWidgets(standardPlaceholderCheckbox, alternativePlaceholderCheckbox,
                 leftGroupRoundingScrollInputLabel, leftGroupRoundingScrollInput,
                 rightGroupRoundingScrollInputLabel, rightGroupRoundingScrollInput,
                 leftGroupScrollInputLabel, leftGroupScrollInput,
                 rightGroupScrollInputLabel, rightGroupScrollInput,
                 leftGroupOperationSelectorLabel, leftGroupOperationSelector,
-                rightGroupOperationSelectorLabel, rightGroupOperationSelector);
+                rightGroupOperationSelectorLabel, rightGroupOperationSelector,
+                escapedPlaceholderFlagCheckbox, reversedPlaceholderFlagCheckbox, bifurcatablePlaceholderFlagCheckbox);
         if (alt) addRenderableWidgets(middleGroupOperationSelectorLabel, middleGroupOperationSelector);
         if (enableResetCaptureGroupsButton) addRenderableWidget(resetCaptureGroupsButton);
     }
@@ -460,15 +489,15 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         graphics.drawCenteredString(font, plCaptureGroups, x + 11 + 100 + 69, fY + 4, 0xffffff);
         graphics.drawCenteredString(font, plFlags, x + 3 + 11 + 242 + 48, fY + 4, 0xffffff);
 
-        graphics.drawString(font, plTypeS, x + 36, y + 64, 0xffffff);
-        RLE_PL_CONFIG_TYPES_CONNECTOR.render(graphics, x + 27, y + 72);
-        graphics.drawString(font, plTypeA, x + 36, y + 81, 0xffffff);
+        graphics.drawString(font, plTypeS, x + 36, y + 61, 0xffffff);
+        RLE_PL_CONFIG_TYPES_CONNECTOR.render(graphics, x + 27, y + 70);
+        graphics.drawString(font, plTypeA, x + 36, y + 82, 0xffffff);
 
         boolean cs = configEnableClearerValueFieldSplitters;
         boolean alt = selectedPlaceholder.isAlternative();
         int leftRoundingBoxExt = ((leftGroupRoundingScrollInput != null && leftGroupRoundingScrollInput.getState() == 2) ? 1 : 0) - (cs ? 1 : 0);
         int rightRoundingBoxExt = ((rightGroupRoundingScrollInput != null && rightGroupRoundingScrollInput.getState() == 2) ? 1 : 0) + (cs ? 1 : 0);
-        ScreenElement splitter = cs ? AllGuiTextures.DATA_AREA_END : RLE_PL_CONFIG_TYPES_CONNECTOR;
+        ScreenElement splitter = cs ? AllGuiTextures.DATA_AREA_END : RLE_TABS_SEPARATOR;
         if (selectedPlaceholder.type() != INVALID) {
             drawInputBox(graphics, x + 124, y + 56, 47);
             drawInputBox(graphics, x + 109, y + 56, 16 + leftRoundingBoxExt);
@@ -477,9 +506,15 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
 
             drawInputBox(graphics, x + 109, y + 56, 62);
             drawInputBox(graphics, x + 189, y + 56, 62);
-            splitter.render(graphics, x + 124 + leftRoundingBoxExt, y + (cs ? 56 : 61));
-            splitter.render(graphics, x + 235 - rightRoundingBoxExt, y + (cs ? 56 : 61));
-
+            if (cs) {
+                AllGuiTextures.DATA_AREA_END.render(graphics, x + 124 + leftRoundingBoxExt, y + 56);
+                AllGuiTextures.DATA_AREA_END.render(graphics, x + 235 - rightRoundingBoxExt, y + 56);
+            } else {
+                UIRenderHelperAdditions.drawCroppedColored(graphics, x + 124 + leftRoundingBoxExt, y + 61,
+                        0, 1, 8, Color.WHITE, RLE_TABS_SEPARATOR, 512, 512);
+                UIRenderHelperAdditions.drawCroppedColored(graphics, x + 235 - rightRoundingBoxExt, y + 61,
+                        0, 1, 8, Color.WHITE, RLE_TABS_SEPARATOR, 512, 512);
+            }
             drawInputBox(graphics, x + 109, y + 77, !alt ? 69 : 44);
             if (alt) drawInputBox(graphics, x + 158, y + 77, 44);
             drawInputBox(graphics, x + (!alt ? 182 : 207), y + 77, !alt ? 69 : 44);
@@ -516,6 +551,11 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
             if (alt && middleGroupOperationSelector.getState() != 2) middleGroupOperationSelectorLabel.colored(oc);
             if (rightGroupOperationSelector.getState() != 2) rightGroupOperationSelectorLabel.colored(oc);
         }
+
+        graphics.drawString(font, plFlagEscaped, x + 277, y + 55, 0xffffff);
+        graphics.drawString(font, plFlagReversed, x + 277, y + 70, 0xffffff);
+        graphics.drawString(font, plFlagBifurcatable, x + 277, y + 85, 0xffffff);
+
 
         if (labelBox.getSelectedPlaceholderX() != null && (rleConfigEnablePlaceholderPointer || rleConfigEnablePlaceholderPointerClamps)) {
             boolean c = labelBox.isColoring();
@@ -640,16 +680,15 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     }
 
     public void selectPlaceholder(boolean manual, int index, Placeholder placeholder) {
-        if (index > -1 && (index == 0 || index != selectedPlaceholderIndex)) {
-            clearGroupCaches(true, true);
+        if (index > -1) {
+            if (index == 0 || index != selectedPlaceholderIndex) {
+                clearGroupCaches(true, true);
+                if (placeholder.properties().leftGroup().operation() == CaptureGroupOperation.NONE) leftGroupScrollInputLabelCache = plValueNone.copy();
+                if (placeholder.properties().rightGroup().operation() == CaptureGroupOperation.NONE) rightGroupScrollInputLabelCache = plValueNone.copy();
+            }
+
             selectedPlaceholderIndex = index;
             selectedPlaceholder = placeholder;
-
-            if (placeholder.properties().leftGroup().operation() == CaptureGroupOperation.NONE)
-                leftGroupScrollInputLabelCache = plValueNone.copy();
-            if (placeholder.properties().rightGroup().operation() == CaptureGroupOperation.NONE)
-                rightGroupScrollInputLabelCache = plValueNone.copy();
-
         }
         for (RLEPlaceholderTabButton button : placeholderTabButtons) button.setSelected(index == button.getIndex());
         labelBox.setSelectedPlaceholderIndex(index);
@@ -763,6 +802,17 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         PlaceholderType newType = oldPlaceholder.conditional(oldPlaceholder.isStandard());
         Placeholder newPlaceholder = oldPlaceholder.copy().withType(newType);
         onPlaceholderUpdate(i, oldPlaceholder, newPlaceholder);
+    }
+
+    public void togglePlaceholderFlag(int i, Placeholder oldPlaceholder, int flagIndex) {
+        PlaceholderFlags newFlags = oldPlaceholder.flags().copy();
+        switch (flagIndex) {
+            case 0 -> newFlags.setEscaped(!newFlags.isEscaped());
+            case 1 -> newFlags.setReversed(!newFlags.isReversed());
+            case 2 -> newFlags.setBifurcatable(!newFlags.isBifurcatable());
+            default -> {}
+        }
+        onPlaceholderUpdate(i, oldPlaceholder, oldPlaceholder.copy().withFlags(newFlags));
     }
 
     public void selectCaptureGroupOperation(int i, Placeholder oldPlaceholder, int cgi, int oi) {

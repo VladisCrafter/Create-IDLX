@@ -20,10 +20,14 @@ public class UIRenderHelperAdditions {
     }
 
     public static void drawCroppedColored(GuiGraphics graphics, int left, int top, int z, int w, int h, Color color, TextureSheetSegment tex) {
+        drawCroppedColored(graphics, left, top, z, w, h, color, tex, 256, 256);
+    }
+
+    public static void drawCroppedColored(GuiGraphics graphics, int left, int top, int z, int w, int h, Color color, TextureSheetSegment tex, int texW, int texH) {
         tex.bind();
         UIRenderHelperAccessor.createidlx$callDrawTexturedQuad(graphics.pose().last()
-                        .pose(), color, left, left + w, top, top + h, z, tex.getStartX() / 256f, (tex.getStartX() + w) / 256f,
-                tex.getStartY() / 256f, (tex.getStartY() + h) / 256f);
+                        .pose(), color, left, left + w, top, top + h, z, (float) tex.getStartX() / texW, (float) (tex.getStartX() + w) / texW,
+                (float) tex.getStartY() / texH, (float) (tex.getStartY() + h) / texH);
     }
 
     public static void drawStretched(GuiGraphics graphics, int left, int top, int w, int h, TextureSheetSegment tex, int texW, int texH) {

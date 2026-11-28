@@ -96,20 +96,12 @@ public class PlaceholderColoringEditBox extends EditBox {
             String pl = full.substring(i, i + placeholderLength);
             int plW = font.width(pl);
 
-            AttachedLabelPart.PlaceholderType placeholderType = placeholder.type();
-            AttachedLabelPart.PlaceholderState placeholderState = placeholder.state();
-
             if (placeholderLength > 0) {
                 int minX = Math.max(widgetX - 4, fX);
                 int maxX = (fX + plW > widgetX + font.width(visible) && stretchColoringForPartlyVisiblePlaceholders) ? widgetX + width + 4 : fX + plW;
 
-                /*if (placeholderState == AttachedLabelPart.PlaceholderState.ESCAPED_DISABLED && !hideEscapingOfDisabledPlaceholders) {
-                    if (maxX - minX >= plW) minX += font.width(String.valueOf('\\'));
-                    placeholderState = AttachedLabelPart.PlaceholderState.DISABLED;
-                }*/
-
                 if (minX < maxX) {
-                    if (coloring) graphics.fill(minX, sY, maxX, eY, 0, getHighlightColor(placeholderType, placeholderState));
+                    if (coloring) graphics.fill(minX, sY, maxX, eY, 0, getHighlightColor(placeholder));
                     if (plI == selectedPlaceholderIndex) selectedPlaceholderX = new Vector2i(minX, maxX);
                 }
                 i += placeholderLength - 1;
