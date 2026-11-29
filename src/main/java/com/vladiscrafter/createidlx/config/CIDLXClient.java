@@ -54,23 +54,25 @@ public class CIDLXClient extends CIDLXConfigBase {
 //    public final ConfigInt syntacticallyErrorsomePlaceholderColor = i(0x743020, 0, 16777215, "syntacticallyErrorsomePlaceholderColor", Comments.rgb, Comments.syntacticallyErrorsomePlaceholderColor, Comments.oteColoring, ConfigAnnotations.IntDisplay.HEX.asComment());
 
     public final ConfigGroup richLabelEditorCustomization = group(2, "richLabelEditorCustomization", "Rich Label Editor Customization");
-    public final ConfigEnum<DefaultClosingMode> rleDefaultClosingMode = e(DefaultClosingMode.ASK, "defaultClosingMode", Comments.rleDefaultClosingMode);
+    public final ConfigBool rleSaveLabelOnKeybindClosing = b(true, "saveLabelOnKeybindClosing", Comments.rleSaveLabelOnKeybindClosing);
     public final ConfigEnum<CounterPosition> rleCounterPosition = e(CounterPosition.DYNAMIC, "counterPosition", Comments.rleCounterPosition);
     public final ConfigBool rleEnableScreenConfigButton = b(true, "enableScreenConfigButton", Comments.rleEnableScreenConfigButton);
     public final ConfigBool rleEnableOutputLinePreview = b(true, "enableOutputLinePreview", Comments.rleEnableOutputLinePreview);
     // TODO: maybe a maximum amount of Placeholders cap (default to 21 for even tab widths even in the uneven mode)
 
-
     public final ConfigGroup rlePlaceholderTabsSettings = group(3, "placeholderTabsSettings", "Placeholder Tabs Settings");
     public final ConfigEnum<TabWidthDistributionMode> rleTabWidthDistributionMode = e(TabWidthDistributionMode.UNEVEN, "tabWidthDistributionMode", Comments.rleTabWidthDistributionMode);
-    public final ConfigBool rleDisplayFullPlaceholdersInTabHeaders = b(true, "displayFullPlaceholdersInTabHeaders", Comments.rleDisplayFullPlaceholdersInTabHeaders);
-    public final ConfigBool rleDeletePlaceholderWithRightClick = b(true, "deletePlaceholderWithRightClick", Comments.rleDeletePlaceholderWithRightClick);
-    public final ConfigBool rleCenterAlignSelectedPlaceholder = b(true, "centerAlignSelectedPlaceholder", Comments.rleCenterAlignSelectedPlaceholder, Comments.centerAlignReference);
+    public final ConfigBool rleTabsDisplayFullPlaceholdersInTabHeaders = b(true, "displayFullPlaceholdersInTabHeaders", Comments.rleTabsDisplayFullPlaceholdersInTabHeaders);
+    public final ConfigBool rleTabsDeletePlaceholderWithRightClick = b(true, "deletePlaceholderWithRightClick", Comments.rleTabsDeletePlaceholderWithRightClick);
+    public final ConfigBool rleTabsDuplicatePlaceholderWithMiddleClick = b(true, "duplicatePlaceholderWithMiddleClick", Comments.rleTabsDuplicatePlaceholderWithMiddleClick);
+    public final ConfigBool rleTabsCenterAlignSelectedPlaceholder = b(true, "centerAlignSelectedPlaceholder", Comments.rleTabsCenterAlignSelectedPlaceholder, Comments.centerAlignReference);
+    public final ConfigBool rleTabsColorHeaderOutlines = b(true, "colorHeaderOutlines", Comments.rleTabsColorHeaderOutlines);
 
     public final ConfigGroup rlePlaceholderConfigurationSectionSettings = group(3, "placeholderConfigurationSectionSettings", "Placeholder Configuration Section Settings");
     public final ConfigBool rleConfigEnableClearerValueFieldSplitters = b(false, "enableClearerValueFieldSplitters", Comments.rleConfigEnableClearerValueFieldSplitters);
     public final ConfigBool rleConfigEnablePlaceholderPointer = b(true, "enablePlaceholderPointer", Comments.rleConfigEnablePlaceholderPointer);
     public final ConfigBool rleConfigEnablePlaceholderPointerClamps = b(true, "enablePlaceholderPointerClamps", Comments.rleConfigEnablePlaceholderPointerClamps);
+    public final ConfigBool rleConfigSwapProperFractionManagementControls = b(false, "swapProperFractionManagementControls", Comments.rleConfigSwapProperFractionManagementControls);
 
     public final ConfigGroup rleResetCaptureGroupsButtonSettings = group(4, "resetCaptureGroupsButtonSettings", "Reset Capture Groups Button Settings");
     public final ConfigBool rleEnableResetCaptureGroupsButton = b(true, "enableResetCaptureGroupsButton", Comments.rleEnableResetCaptureGroupsButton);
@@ -176,20 +178,23 @@ public class CIDLXClient extends CIDLXConfigBase {
         static String colorSyntacticallyErrorsomePlaceholders = "Apply background coloring to all placeholders containing syntax errors.";
         static String syntacticallyErrorsomePlaceholderColor = "The background color to apply to all placeholders containing syntax errors.";
 
-        static String rleDefaultClosingMode = "Which action to perform to the Label when the Editor is closed with a keybind instead of a button.";
+        static String rleSaveLabelOnKeybindClosing = "Save the modified Label when the Editor is closed with the keybind (Esc by default) instead of the respective button.";
         static String rleCounterPosition = "How should the Character Counter appear: in the same field as the Label or in its own window.";
         static String rleEnableScreenConfigButton = "Enable the 'Configure' button, redirecting to the respective client config section, in Rich Label Editor interface.";
         static String rleEnableOutputLinePreview = "Enable the Output Line Preview section of the Editor.";
 
         static String rleTabWidthDistributionMode = "How should the Placeholder tab widths be distributed in uncertain situations: evenly (may create uneven gaps in between) or unevenly (longer placeholders will have wider tabs).";
-        static String rleDisplayFullPlaceholdersInTabHeaders = "Display full forms of the Placeholders, instead of the indexes, in the headers of their respective tabs, unless not enough space is present.";
-        static String rleDeletePlaceholderWithRightClick = "Enable deleting a placeholder by right-clicking the header of its respective tab.";
-        static String rleCenterAlignSelectedPlaceholder = "Whenever a placeholder is selected, always move the displayed portion of the Label field to make the selected placeholder appear in the center.";
+        static String rleTabsDisplayFullPlaceholdersInTabHeaders = "Display full forms of the Placeholders, instead of the indexes, in the headers of their respective tabs, unless not enough space is present.";
+        static String rleTabsDeletePlaceholderWithRightClick = "Enable deleting a placeholder by right-clicking the header of its respective tab.";
+        static String rleTabsDuplicatePlaceholderWithMiddleClick = "Enable duplicating a placeholder by middle-clicking the header of its respective tab.";
+        static String rleTabsCenterAlignSelectedPlaceholder = "Whenever a placeholder is selected, always move the displayed portion of the Label field to make the selected placeholder appear in the center.";
+        static String rleTabsColorHeaderOutlines = "Color the outlines of tab headers with highlight colors of respective placeholders.";
 
         static String rleConfigEnableClearerValueFieldSplitters = "Change the texture of the splitters between the value input and the rounding selector from a subtle gray one to a taller and more distinct white one.";
 
         static String rleConfigEnablePlaceholderPointer = "Enable the Pointer - a decorative arrow pointing to the currently selected placeholder's location in the Label input field.";
         static String rleConfigEnablePlaceholderPointerClamps = "Enable the Clamps - decorative lines below the Pointer that visualize the length of the selected placeholder.";
+        static String rleConfigSwapProperFractionManagementControls = "Swap the controls of incrementing and decrementing the Capture Group value in Proper Fraction mode: make holding Ctrl focus on the denominator rather than the numerator.";
 
         static String rleEnableResetCaptureGroupsButton = "Enable the 'Reset Capture Groups' button in the Editor.";
         static String rleResetButtonHighlightFieldsToBeReset = "Highlight the fields that are going to be reset after clicking the 'Reset Capture Groups' button with respective colors.";

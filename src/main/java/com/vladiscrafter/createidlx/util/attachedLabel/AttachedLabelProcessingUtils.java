@@ -290,12 +290,18 @@ public class AttachedLabelProcessingUtils {
 
     private static String getRawFlagsGroup(String text, int i) {
         String raw = "";
-        boolean read = false;
+        boolean started = false, read = false;
         if (i + 1 >= text.length()) return raw;
 
         while (!read) {
             if (i >= text.length() || !FLAGS_ALLOWED.matcher("" + text.charAt(i)).matches()) read = true;
-            else raw = raw.concat("" + text.charAt(i));
+            else {
+                raw = raw.concat("" + text.charAt(i));
+                if (text.charAt(i) == '\'') {
+                    if (!started) started = true;
+                    else read = true;
+                }
+            }
             i++;
         }
 

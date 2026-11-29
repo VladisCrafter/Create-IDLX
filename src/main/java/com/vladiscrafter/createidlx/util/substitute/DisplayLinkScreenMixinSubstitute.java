@@ -360,7 +360,7 @@ public class DisplayLinkScreenMixinSubstitute {
         }
     }
 
-    private MutableComponent holdShiftFixed() {
+    public static MutableComponent holdShiftFixed() {
         return CreateLang.translateDirect("tooltip.holdForDescription", CreateLang.translateDirect("tooltip.keyShift")
                         .withStyle(hasShiftDown() ? ChatFormatting.WHITE : ChatFormatting.GRAY))
                 .withStyle(ChatFormatting.DARK_GRAY);

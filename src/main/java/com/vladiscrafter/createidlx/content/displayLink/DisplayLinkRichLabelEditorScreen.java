@@ -15,6 +15,7 @@ import com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelProcessingUt
 import com.vladiscrafter.createidlx.util.gui.PlaceholderColoringUtils;
 import com.vladiscrafter.createidlx.util.gui.ScrollingTruncatedString;
 import com.vladiscrafter.createidlx.util.gui.UIRenderHelperAdditions;
+import com.vladiscrafter.createidlx.util.substitute.DisplayLinkScreenMixinSubstitute;
 import com.vladiscrafter.createidlx.util.widget.PlaceholderColoringEditBox;
 import com.vladiscrafter.createidlx.util.widget.TextureButton;
 import com.vladiscrafter.createidlx.util.widget.rle.RLECaptureGroupScrollInput;
@@ -26,8 +27,8 @@ import net.createmod.catnip.gui.AbstractSimiScreen;
 import net.createmod.catnip.gui.ScreenOpener;
 import net.createmod.catnip.gui.UIRenderHelper;
 import net.createmod.catnip.gui.element.ScreenElement;
+import net.createmod.catnip.gui.widget.AbstractSimiWidget;
 import net.createmod.catnip.theme.Color;
-import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -35,15 +36,19 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.*;
 import net.minecraft.util.FormattedCharSequence;
+import org.apache.commons.lang3.function.TriFunction;
 
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelPart.*;
 import static com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelPart.PlaceholderType.*;
 import static com.vladiscrafter.createidlx.foundation.gui.CreateIDLXGuiTextures.*;
 import static net.createmod.catnip.gui.widget.AbstractSimiWidget.HEADER_RGB;
+import static net.minecraft.ChatFormatting.*;
 
 public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     protected String text, oldText, cachedText, previewInput;
@@ -64,6 +69,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     protected LinkedList<RLEPlaceholderTabButton> placeholderTabButtons;
 
     protected RLECheckbox standardPlaceholderCheckbox, alternativePlaceholderCheckbox;
+    protected TextureButton placeholderTypeTogglingArea;
     protected RLECaptureGroupScrollInput leftGroupScrollInput, rightGroupScrollInput;
     protected LinkedHashMap<CaptureGroupValueType, Number> leftGroupCache, rightGroupCache;
     protected Label leftGroupScrollInputLabel, rightGroupScrollInputLabel;
@@ -79,7 +85,6 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     protected EditBox previewInputBox;
 
     private long previewOutputStringLastStateChangeMillis = Util.getMillis();
-
     final CreateIDLXGuiTextures BACKGROUND = RICH_LABEL_EDITOR;
     final int PLACEHOLDER_TABS_SPACE = 336;
     final Component header = Component.literal("Rich Label Editor");
@@ -202,6 +207,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
                     (even ? calculatePlaceholderButtonWidth(false) : calculatePlaceholderButtonWidths().get(lI)), lI, placeholder);
             t.withCallback(() -> selectPlaceholder(true, lI, placeholder));
             t.withSecondaryCallback(() -> onPlaceholderUpdate(toStringIndex(t.getIndex()), t.getPlaceholder(), invalid.copy()));
+            t.withTertiaryCallback(() -> onPlaceholderUpdate(toStringIndex(t.getIndex()) + t.getPlaceholder().length(), invalid.copy(), t.getPlaceholder().copy()));
             placeholderTabButtons.add(t);
             tX += (even ? calculatePlaceholderButtonWidth(true) : calculatePlaceholderButtonWidths().get(i) + 2);
             i++;
@@ -240,14 +246,18 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
 
         int x = guiLeft + 11, y = guiTop + 44;
 
-        standardPlaceholderCheckbox = new RLECheckbox(x + 12, y + 16);
-        alternativePlaceholderCheckbox = new RLECheckbox(x + 12, y + 37);
+        standardPlaceholderCheckbox = new RLECheckbox(x + 12, y + 15);
+        alternativePlaceholderCheckbox = new RLECheckbox(x + 12, y + 36);
+        placeholderTypeTogglingArea = new TextureButton(x + 12, y + 24, 9, 12, AllIcons.I_NONE);
 
         standardPlaceholderCheckbox.setLinkedCheckbox(alternativePlaceholderCheckbox);
+        standardPlaceholderCheckbox.setLinkedHoverEmulator(placeholderTypeTogglingArea);
         alternativePlaceholderCheckbox.setLinkedCheckbox(standardPlaceholderCheckbox);
+        alternativePlaceholderCheckbox.setLinkedHoverEmulator(placeholderTypeTogglingArea);
 
         standardPlaceholderCheckbox.withCallback(() -> togglePlaceholderType(psi, placeholder));
         alternativePlaceholderCheckbox.withCallback(() -> togglePlaceholderType(psi, placeholder));
+        placeholderTypeTogglingArea.withCallback(() -> togglePlaceholderType(psi, placeholder));
 
         if (!placeholder.isType(INVALID)) {
             if (placeholder.isStandard()) standardPlaceholderCheckbox.setOn(true);
@@ -489,9 +499,9 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         graphics.drawCenteredString(font, plCaptureGroups, x + 11 + 100 + 69, fY + 4, 0xffffff);
         graphics.drawCenteredString(font, plFlags, x + 3 + 11 + 242 + 48, fY + 4, 0xffffff);
 
-        graphics.drawString(font, plTypeS, x + 36, y + 61, 0xffffff);
-        RLE_PL_CONFIG_TYPES_CONNECTOR.render(graphics, x + 27, y + 70);
-        graphics.drawString(font, plTypeA, x + 36, y + 82, 0xffffff);
+        graphics.drawString(font, plTypeS, x + 36, y + 60, 0xffffff);
+        RLE_PL_CONFIG_TYPES_CONNECTOR.render(graphics, x + 27, y + 69);
+        graphics.drawString(font, plTypeA, x + 36, y + 81, 0xffffff);
 
         boolean cs = configEnableClearerValueFieldSplitters;
         boolean alt = selectedPlaceholder.isAlternative();
@@ -630,7 +640,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         if (previewInputBox != null && !previewInputBox.isFocused()) {
             boolean hint = previewInputBox.getValue().isEmpty();
             Component t = hint ? prInputExample : Component.literal(font.plainSubstrByWidth(previewInput, 348));
-            if (hint) t = t.copy().withStyle(ChatFormatting.ITALIC);
+            if (hint) t = t.copy().withStyle(ITALIC);
             int c = hint ? 0xCDBCA8 : 0x714A40;
             if (!hint || enableOutputLinePreviewFieldHints)
                 graphics.drawString(font, t, ix + 7 - (font.width(t) / 2), y + 11, c, false);
@@ -643,7 +653,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
                     x + 13, y + 45, 342, false, previewOutputStringLastStateChangeMillis);
             else graphics.drawString(font, previewOutput, x + 14, y + 44, 0xFFFFFF, true);
         } else if (enableOutputLinePreviewFieldHints) graphics.drawString(font,
-                prOutputExample.copy().withStyle(ChatFormatting.ITALIC), x + 14, y + 44, 0xA3A3A3, false);
+                prOutputExample.copy().withStyle(ITALIC), x + 14, y + 44, 0xA3A3A3, false);
     }
 
     public void createNewPlaceholder() {
@@ -931,11 +941,8 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
 
     @Override
     public void onClose() {
-        switch (defaultClosingMode) {
-            case APPLY -> onConfirm();
-            case RESET -> onReset();
-            default -> onConfirm(); // TODO: actually ask & save decision to config
-        }
+        if (saveLabelOnKeybindClosing) onConfirm();
+        else onReset();
     }
 
     @Override
@@ -956,7 +963,6 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    public enum DefaultClosingMode { APPLY, RESET, ASK }
     public enum CounterPosition { INLINE, SEPARATED, DYNAMIC, HIDDEN }
     public enum TabWidthDistributionMode { EVEN, UNEVEN }
 }

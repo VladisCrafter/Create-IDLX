@@ -12,6 +12,7 @@ public class PlaceholderColoringUtils {
 
         int alpha = cfg.placeholdersColorsAlpha.get() << 24;
         int invisible = 0x00FFFFFF;
+        if (!cfg.colorPlaceholders.get()) return invisible;
 
         if (placeholder.isType(PlaceholderType.INVALID))
             return cfg.colorInvalidPlaceholders.get() ? cfg.invalidPlaceholderColor.get() | alpha : invisible;
@@ -20,7 +21,7 @@ public class PlaceholderColoringUtils {
         if (placeholder.isEscaped())
             return cfg.colorEscapedPlaceholders.get() ? cfg.escapedPlaceholderColor.get() | alpha : invisible;
 
-        return cfg.colorPlaceholders.get() ? switch (placeholder.type()) {
+        return switch (placeholder.type()) {
             case DOLLAR -> cfg.colorDollarPlaceholders.get()
                     ? cfg.dollarPlaceholderColor.get() | alpha : invisible;
             case BRACKETS -> cfg.colorBracketsPlaceholders.get()
@@ -33,6 +34,6 @@ public class PlaceholderColoringUtils {
                     ? cfg.alternativeTrimmingPlaceholderColor.get() | alpha : invisible;
             case INVALID -> cfg.colorInvalidPlaceholders.get()
                     ? cfg.invalidPlaceholderColor.get() | alpha : invisible;
-        } : invisible;
+        };
     }
 }

@@ -110,6 +110,11 @@ public class AttachedLabelPart {
             return flags.escaped;
         }
 
+        public Placeholder nonEscaped() {
+            this.flags.setEscaped(false);
+            return reconstruct();
+        }
+
         public PlaceholderType conditional(boolean alt) {
             boolean noLeftGroup = this.properties.leftGroup.operation == CaptureGroupOperation.NONE;
             boolean noRightGroup = this.properties.rightGroup.operation == CaptureGroupOperation.NONE;

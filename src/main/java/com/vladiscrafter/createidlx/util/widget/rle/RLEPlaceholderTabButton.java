@@ -1,9 +1,9 @@
 package com.vladiscrafter.createidlx.util.widget.rle;
 
-import com.vladiscrafter.createidlx.CreateIDLX;
 import com.vladiscrafter.createidlx.config.CIDLXConfigs;
 import com.vladiscrafter.createidlx.foundation.gui.CreateIDLXGuiTextures;
 import com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelPart;
+import com.vladiscrafter.createidlx.util.gui.PlaceholderColoringUtils;
 import com.vladiscrafter.createidlx.util.gui.UIRenderHelperAdditions;
 import net.createmod.catnip.gui.TextureSheetSegment;
 import net.createmod.catnip.gui.element.ScreenElement;
@@ -11,19 +11,31 @@ import net.createmod.catnip.gui.widget.AbstractSimiWidget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.sounds.SoundEvents;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
+import java.util.function.Consumer;
 
 @SuppressWarnings({"UnusedReturnValue", "unused", "unchecked", "RedundantSuppression"})
 public class RLEPlaceholderTabButton extends AbstractSimiWidget {
     protected int index;
     protected AttachedLabelPart.Placeholder placeholder;
     protected boolean selected;
-    protected Runnable onRightClick;
+    protected Runnable onRightClick, onMiddleClick;
 
-    final boolean displayFullPlaceholdersInTabHeaders = CIDLXConfigs.client.rleDisplayFullPlaceholdersInTabHeaders.get();
-    final boolean deletePlaceholderWithRightClick = CIDLXConfigs.client.rleDeletePlaceholderWithRightClick.get();
+    protected Consumer<SimpleSoundInstance> playSound;
+    protected SimpleSoundInstance denyingSound;
+
+    final boolean displayFullPlaceholdersInTabHeaders = CIDLXConfigs.client.rleTabsDisplayFullPlaceholdersInTabHeaders.get();
+    final boolean deletePlaceholderWithRightClick = CIDLXConfigs.client.rleTabsDeletePlaceholderWithRightClick.get();
+    final boolean duplicatePlaceholderWithMiddleClick = CIDLXConfigs.client.rleTabsDuplicatePlaceholderWithMiddleClick.get();
+    final boolean colorHeaderOutlines = CIDLXConfigs.client.rleTabsColorHeaderOutlines.get();
 
     public RLEPlaceholderTabButton(int x, int y, int width, int index, AttachedLabelPart.Placeholder placeholder) {
         super(x, y, width, 13);
@@ -31,6 +43,10 @@ public class RLEPlaceholderTabButton extends AbstractSimiWidget {
         this.placeholder = placeholder;
         this.selected = false;
         this.onRightClick = () -> {};
+        this.onMiddleClick = () -> {};
+
+        this.playSound = (sound) -> Minecraft.getInstance().getSoundManager().play(sound);
+        this.denyingSound = SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.5F, 1F);
     }
 
     public void setIndex(int index) {
@@ -54,6 +70,11 @@ public class RLEPlaceholderTabButton extends AbstractSimiWidget {
         return this;
     }
 
+    public RLEPlaceholderTabButton withTertiaryCallback(Runnable cb) {
+        this.onMiddleClick = cb;
+        return this;
+    }
+
     public boolean isSelected() {
         return selected;
     }
@@ -70,12 +91,22 @@ public class RLEPlaceholderTabButton extends AbstractSimiWidget {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if ((button != 0 && button != 1) || !visible || !active || !isMouseOver(mouseX, mouseY)) return false;
+        if ((button > 2) || !visible || !active || !isMouseOver(mouseX, mouseY)) return false;
 
         switch (button) {
-            case 0 -> runCallback(mouseX, mouseY);
+            case 0 -> {
+                runCallback(mouseX, mouseY);
+                playSound.accept(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            }
             case 1 -> {
                 if (onRightClick != null && deletePlaceholderWithRightClick) onRightClick.run();
+                playSound.accept(deletePlaceholderWithRightClick
+                        ? SimpleSoundInstance.forUI(SoundEvents.ITEM_PICKUP, 1.2F) : denyingSound);
+            }
+            case 2 -> {
+                if (onMiddleClick != null && duplicatePlaceholderWithMiddleClick) onMiddleClick.run();
+                playSound.accept(duplicatePlaceholderWithMiddleClick
+                        ? SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.6F) : denyingSound);
             }
         }
         return true;
@@ -92,6 +123,12 @@ public class RLEPlaceholderTabButton extends AbstractSimiWidget {
             lTex.render(graphics, getX(), getY());
             UIRenderHelperAdditions.drawStretched(graphics, getX() + 1, getY(), getWidth() - 2, getHeight(), mTex, 512, 512);
             rTex.render(graphics, getX() + getWidth() - 1, getY());
+            if (colorHeaderOutlines && !selected && PlaceholderColoringUtils.getHighlightColor(placeholder) != 0x00FFFFFF) {
+                graphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(),
+                        (PlaceholderColoringUtils.getHighlightColor(placeholder) & 0x00FFFFFF) | (0xA6 << 24));
+                graphics.fill(getX() + 1, getY() + 1, getX() + getWidth() - 1, getY() + getHeight() - 1,
+                        0xFF8B8B8B);
+            }
 
             Font font = Minecraft.getInstance().font;
             MutableComponent indexText = Component.literal(String.format("#%d", index + 1)); // TODO: make translatable
