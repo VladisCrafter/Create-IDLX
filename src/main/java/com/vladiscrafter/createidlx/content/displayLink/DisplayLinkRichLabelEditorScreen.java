@@ -110,7 +110,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     final Component plFlagReversed = Component.literal("Reversed");
     final Component plFlagBifurcatable = Component.literal("Bifurcatable");
 
-    final DefaultClosingMode defaultClosingMode = CIDLXConfigs.client.rleDefaultClosingMode.get();
+    final boolean saveLabelOnKeybindClosing = CIDLXConfigs.client.rleSaveLabelOnKeybindClosing.get();
     final CounterPosition counterPosition = CIDLXConfigs.client.rleCounterPosition.get();
     final boolean enableScreenConfigButton = CIDLXConfigs.client.rleEnableScreenConfigButton.get();
     final boolean enableOutputLinePreview = CIDLXConfigs.client.rleEnableOutputLinePreview.get();

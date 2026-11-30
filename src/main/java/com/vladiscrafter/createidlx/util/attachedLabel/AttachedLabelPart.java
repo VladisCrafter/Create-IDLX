@@ -298,6 +298,11 @@ public class AttachedLabelPart {
             this.escaped = escaped;
         }
 
+        public PlaceholderFlags withEscaped(boolean escaped) {
+            this.escaped = escaped;
+            return this;
+        }
+
         public boolean isReversed() {
             return reversed;
         }
@@ -306,12 +311,22 @@ public class AttachedLabelPart {
             this.reversed = reversed;
         }
 
+        public PlaceholderFlags withReversed(boolean reversed) {
+            this.reversed = reversed;
+            return this;
+        }
+
         public boolean isBifurcatable() {
             return bifurcatable;
         }
 
         public void setBifurcatable(boolean bifurcatable) {
             this.bifurcatable = bifurcatable;
+        }
+
+        public PlaceholderFlags withBifurcatable(boolean bifurcatable) {
+            this.bifurcatable = bifurcatable;
+            return this;
         }
 
         public String asDebugString() {
