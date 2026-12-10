@@ -32,8 +32,12 @@ public final class CreateIDLXPackets {
 
     private static void handleClipboardDisplaySource(ClipboardDisplaySourceConfigurationPacket packet, IPayloadContext pc) {
         pc.enqueueWork(() -> {
-            ServerPlayer player = (ServerPlayer) pc.player();
+            if (!(pc.player() instanceof ServerPlayer player)) return;
+            if (player.isSpectator()) return;
+
             Level level = player.level();
+            if (!level.isLoaded(packet.pos())) return;
+            if (!player.canInteractWithBlock(packet.pos(), 4.0)) return;
 
             BlockEntity be = level.getBlockEntity(packet.pos());
             if (!(be instanceof DisplayLinkBlockEntity displayLink)) return;

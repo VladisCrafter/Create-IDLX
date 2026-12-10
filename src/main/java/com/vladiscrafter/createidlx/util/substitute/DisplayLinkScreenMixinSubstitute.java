@@ -268,7 +268,10 @@ public class DisplayLinkScreenMixinSubstitute {
 
         centerTextButton = new IconButton(x, y, CreateIDLXIcons.I_CENTER_TEXT);
         centerTextButton.green = centerText;
-        centerTextButton.withCallback(() -> centerTextButton.green ^= true);
+        centerTextButton.withCallback(() -> {
+            centerTextButton.green ^= true;
+            centerText = centerTextButton.green;
+        });
         centerTextButton.setToolTip(translateLocal("visualization_settings.center_text"));
         Collections.addAll(visualizationSettingWidgets, centerTextButton);
         x += 26;
@@ -284,7 +287,10 @@ public class DisplayLinkScreenMixinSubstitute {
 
         markTruncationWithEllipsisButton = new IconButton(x, y, CreateIDLXIcons.I_MARK_TRUNCATION_WITH_ELLIPSIS);
         markTruncationWithEllipsisButton.green = markTruncationWithEllipsis;
-        markTruncationWithEllipsisButton.withCallback(() -> markTruncationWithEllipsisButton.green ^= true);
+        markTruncationWithEllipsisButton.withCallback(() -> {
+            markTruncationWithEllipsisButton.green ^= true;
+            markTruncationWithEllipsis = markTruncationWithEllipsisButton.green;
+        });
         markTruncationWithEllipsisButton.setToolTip(translateLocal("visualization_settings.mark_truncation_with_ellipsis"));
         Collections.addAll(visualizationSettingWidgets, markTruncationWithEllipsisButton);
 
@@ -380,14 +386,14 @@ public class DisplayLinkScreenMixinSubstitute {
         CompoundTag visualizationData = new CompoundTag();
 
         visualizationData.putBoolean("CenterText",
-                (centerTextButton != null)
-                        ? centerTextButton.green : visualizationConfig.getBoolean("CenterText"));
+                visualizationSettingsInitialized
+                        ? centerText : visualizationConfig.getBoolean("CenterText"));
         /*visualizationData.putBoolean("CutOutSectionGaps",
                 (cutOutSectionGapsButton != null)
                 ? cutOutSectionGapsButton.green : visualizationConfig.getBoolean("CutOutSectionGaps"));*/
         visualizationData.putBoolean("MarkTruncationWithEllipsis",
-                (markTruncationWithEllipsisButton != null)
-                        ? markTruncationWithEllipsisButton.green : visualizationConfig.getBoolean("MarkTruncationWithEllipsis"));
+                visualizationSettingsInitialized
+                        ? markTruncationWithEllipsis : visualizationConfig.getBoolean("MarkTruncationWithEllipsis"));
 
         return visualizationData;
     }
@@ -409,4 +415,3 @@ public class DisplayLinkScreenMixinSubstitute {
         return CreateIDLX.translate("gui.display_link." + key, args);
     }
 }
-
