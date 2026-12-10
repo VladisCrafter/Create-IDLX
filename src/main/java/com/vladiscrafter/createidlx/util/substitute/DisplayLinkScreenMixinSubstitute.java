@@ -247,7 +247,8 @@ public class DisplayLinkScreenMixinSubstitute {
         if (areVisualizationSettingsButtonsEnabled) {
             screen.createidlx$callAddRenderableWidget(showVisualizationSettingsButton);
 
-            if (areVisualizationSettingsButtonsAlwaysShown) {
+            if (visualizationSettingsVisible) initVisualizationSettings();
+            else if (areVisualizationSettingsButtonsAlwaysShown) {
                 visualizationSettingsVisible = true;
                 initVisualizationSettings();
             }
@@ -386,14 +387,12 @@ public class DisplayLinkScreenMixinSubstitute {
         CompoundTag visualizationData = new CompoundTag();
 
         visualizationData.putBoolean("CenterText",
-                visualizationSettingsInitialized
-                        ? centerText : visualizationConfig.getBoolean("CenterText"));
+                visualizationSettingsInitialized ? centerText : visualizationConfig.getBoolean("CenterText"));
         /*visualizationData.putBoolean("CutOutSectionGaps",
                 (cutOutSectionGapsButton != null)
                 ? cutOutSectionGapsButton.green : visualizationConfig.getBoolean("CutOutSectionGaps"));*/
         visualizationData.putBoolean("MarkTruncationWithEllipsis",
-                visualizationSettingsInitialized
-                        ? markTruncationWithEllipsis : visualizationConfig.getBoolean("MarkTruncationWithEllipsis"));
+                visualizationSettingsInitialized ? markTruncationWithEllipsis : visualizationConfig.getBoolean("MarkTruncationWithEllipsis"));
 
         return visualizationData;
     }

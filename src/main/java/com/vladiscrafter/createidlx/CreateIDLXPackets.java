@@ -37,7 +37,7 @@ public final class CreateIDLXPackets {
 
             Level level = player.level();
             if (!level.isLoaded(packet.pos())) return;
-            if (!player.canInteractWithBlock(packet.pos(), 4.0)) return;
+            if (!player.canInteractWithBlock(packet.pos(), 20)) return;
 
             BlockEntity be = level.getBlockEntity(packet.pos());
             if (!(be instanceof DisplayLinkBlockEntity displayLink)) return;
