@@ -252,7 +252,7 @@ public class AttachedLabelProcessingUtils {
             }
         }
 
-        if (type == INVALID && (text.charAt(i) == '$' || text.charAt(i) == '}' || text.charAt(i) == '{')) {
+        if (type == INVALID && text.length() > i && (text.charAt(i) == '$' || text.charAt(i) == '}' || text.charAt(i) == '{')) {
             Placeholder original = getOriginalTrimmingPlaceholder(text, i);
             int origLength = original.length();
             if (origLength > 2) {

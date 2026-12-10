@@ -23,6 +23,8 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.MissingFormatArgumentException;
+import java.util.UnknownFormatConversionException;
 import java.util.regex.Pattern;
 
 @Mod(value = CreateIDLX.ID)
@@ -112,6 +114,12 @@ public class CreateIDLX {
     }
 
     public static void log(String text, Object... args) {
-        if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.sendSystemMessage(Component.literal(String.format(text, args)));
+        Component msg;
+        try {
+            msg = Component.literal(String.format(text, args));
+        } catch (MissingFormatArgumentException | UnknownFormatConversionException e) {
+            msg = Component.literal("Logging failed: " + e.getMessage()).withStyle(ChatFormatting.RED);
+        }
+        if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.sendSystemMessage(msg);
     }
 }
