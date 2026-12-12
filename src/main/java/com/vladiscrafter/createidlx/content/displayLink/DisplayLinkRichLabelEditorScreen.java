@@ -6,6 +6,8 @@ import com.simibubi.create.foundation.gui.AllIcons;
 import com.simibubi.create.foundation.gui.widget.IconButton;
 import com.simibubi.create.foundation.gui.widget.Label;
 import com.simibubi.create.foundation.gui.widget.SelectionScrollInput;
+import com.simibubi.create.foundation.utility.CreateLang;
+import com.vladiscrafter.createidlx.CreateIDLX;
 import com.vladiscrafter.createidlx.config.CIDLXConfigs;
 import com.vladiscrafter.createidlx.foundation.gui.CreateIDLXGuiTextures;
 import com.vladiscrafter.createidlx.mixin.accessor.create.SelectionScrollInputAccessor;
@@ -43,7 +45,9 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import static com.vladiscrafter.createidlx.CreateIDLX.*;
 import static com.vladiscrafter.createidlx.foundation.gui.CreateIDLXGuiTextures.*;
 import static com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelPart.*;
 import static com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelPart.PlaceholderType.*;
@@ -86,40 +90,38 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     protected TextureButton previewOutputTooltipArea;
 
     private long previewOutputStringLastStateChangeMillis = Util.getMillis();
+    boolean shiftHeldLastFrame = false;
     final CreateIDLXGuiTextures BACKGROUND = RICH_LABEL_EDITOR;
     final int PLACEHOLDER_TABS_SPACE = 336;
 
-    final Component header = Component.literal("Rich Label Editor");
-//    final Component clickToToggle = Component.literal("Click to Toggle");
-    final Component plType = Component.literal("Type");
-    final Component plCaptureGroups = Component.literal("Capture Groups");
-    final Component plFlags = Component.literal("Flags");
-    final Component plTypeS = Component.literal("Standard");
-    final Component plTypeA = Component.literal("Alternative");
-    final Component plValueNone = Component.literal("—");
-    final Component plRoundingNone = Component.literal("–");
-    final Component prInputExample = Component.literal("Input Information Example");
-    final Component prOutputExample = Component.literal("Formatted Output Preview Will be Displayed Here");
-    final List<Component> plOperations = List.of(Component.literal("Cut"), Component.literal("Preserve"), Component.literal("None"));
-    final List<Component> plOperationsAlt = List.of(Component.literal("Drop"), Component.literal("Keep"), Component.literal("None"));
-    final List<Component> plRoundingsD = List.of(Component.literal("Ceil"), Component.literal("Floor"), Component.literal("Auto"));
-    final List<Component> plRoundingsS = List.of(Component.literal("↑"), Component.literal("↓"), Component.literal("⇵"));
-    final Component plFlagEscaped = Component.literal("Escaped");
-    final Component plFlagReversed = Component.literal("Reversed");
-    final Component plFlagBifurcatable = Component.literal("Bifurcatable");
+    final Component plType = translateLocal("placeholder_config.type.plate");
+    final Component plTypeS = translateLocal("placeholder_config.type.standard");
+    final Component plTypeA = translateLocal("placeholder_config.type.alternative");
+    final Component plCaptureGroups = translateLocal("placeholder_config.capture_groups.plate");
+    final Component plValueNone = translateLocal("placeholder_config.capture_groups.value_input.no_value");
+    final Component plRoundingNone = translateLocal("placeholder_config.capture_groups.rounding_selector.no_rounding");
+    final Component plFlags = translateLocal("placeholder_config.flags.plate");
+    final Component plFlagEscaped = translateLocal("placeholder_config.flags.escaped");
+    final Component plFlagReversed = translateLocal("placeholder_config.flags.reversed");
+    final Component plFlagBifurcatable = translateLocal("placeholder_config.flags.bifurcatable");
+    final Component prInputExample = translateLocal("preview.input_hint");
+    final Component prOutputExample = translateLocal("preview.output_hint");
 
-    final Component plTypeTipHeader = Component.literal("Placeholder Type");
-    final Component plRoundingLeftTipHeader = Component.literal("Left Capture Group Rounding");
-    final Component plRoundingRightTipHeader = Component.literal("Right Capture Group Rounding");
-    final Component plOperationLeftTipHeader = Component.literal("Left Capture Group Operation");
-    final Component plOperationMiddleTipHeader = Component.literal("Middle Capture Group Operation");
-    final Component plOperationRightTipHeader = Component.literal("Right Capture Group Operation");
-    final Component plFlagEscapedTipHeader = Component.literal("Escaped");
-    final Component plFlagReversedTipHeader = Component.literal("Reversed");
-    final Component plFlagBifurcatableTipHeader = Component.literal("Bifurcatable");
-    final Component plFlagTipEnabled = Component.literal("Enabled");
-    final Component plFlagTipDisabled = Component.literal("Disabled");
-    final Component prOutputTipHeader = Component.literal("Placeholder Overview");
+    final List<String> plRoundings = List.of("ceil", "floor", "auto");
+    final List<String> plOperations = List.of("cut", "keep", "none");
+
+    final Component plTypeTipHeader = translateLocal("placeholder_config.type.tooltip_header");
+    final Component plRoundingLeftTipHeader = translateLocal("placeholder_config.capture_groups.rounding_selector.tooltip_header_l");
+    final Component plRoundingRightTipHeader = translateLocal("placeholder_config.capture_groups.rounding_selector.tooltip_header_r");
+    final Component plOperationLeftTipHeader = translateLocal("placeholder_config.capture_groups.operation_selector.tooltip_header_l");
+    final Component plOperationMiddleTipHeader = translateLocal("placeholder_config.capture_groups.operation_selector.tooltip_header_m");
+    final Component plOperationRightTipHeader = translateLocal("placeholder_config.capture_groups.operation_selector.tooltip_header_r");
+    final Component plFlagEscapedTipHeader = translateLocal("placeholder_config.flags.escaped.tooltip_header");
+    final Component plFlagReversedTipHeader = translateLocal("placeholder_config.flags.reversed.tooltip_header");
+    final Component plFlagBifurcatableTipHeader = translateLocal("placeholder_config.flags.bifurcatable.tooltip_header");
+    final Component plFlagTipEnabled = translateLocal("placeholder_config.flags.shared.tooltip_enabled");
+    final Component plFlagTipDisabled = translateLocal("placeholder_config.flags.shared.tooltip_disabled");
+    final Component prOutputTipHeader = translateLocal("preview.output_tooltip_header");
 
     final BiFunction<Boolean, Component, Component> sel = (b, c) -> (Component.literal(b ? "-> " : "> ").append(c))
             .withStyle(b ? WHITE : GRAY);
@@ -132,7 +134,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     List<Component> plFlagBifurcatableTip = tip.apply(plFlagBifurcatableTipHeader.copy());
     List<Component> prOutputTip = tip.apply(prOutputTipHeader.copy());
 
-    List<Component> plTypeTipInner, plFlagEscapedTipInner, plFlagReversedTipInner, plFlagBifurcatableTipInner;
+    List<? extends Component> plTypeTipInner, plFlagEscapedTipInner, plFlagReversedTipInner, plFlagBifurcatableTipInner;
     ArrayList<Component> prOutputTipInner;
 
     final int prOutputTipMaxPlRows = Math.floorDiv((Minecraft.getInstance().getWindow().getGuiScaledHeight() - 48), 10);
@@ -154,7 +156,10 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     final boolean underlineSelectedPlaceholderInPreview = CIDLXConfigs.client.rleUnderlineSelectedPlaceholderInPreview.get();
     final boolean enableOutputLinePreviewFieldHints = CIDLXConfigs.client.rleEnableOutputLinePreviewFieldHints.get();
 
+
     public DisplayLinkRichLabelEditorScreen(String text, Screen initiator, Consumer<String> onConfirm) {
+        super(translate("gui.rich_label_editor.title"));
+
         this.text = text;
         this.oldText = text;
         this.cachedText = text;
@@ -199,7 +204,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         labelBox.setValue(text);
         labelBox.setResponder(this::onLabelUpdate);
 
-        int hX = x + BACKGROUND.getWidth() / 2 - font.width(header) / 2;
+        int hX = x + BACKGROUND.getWidth() / 2 - font.width(title) / 2;
         configButton = new TextureButton(hX - 13, y + 3, 9, 9, RLE_CONFIG);
         configButton.visible = enableScreenConfigButton;
         configButton.withCallback(() -> ScreenOpener.open(SubMenuConfigScreen.find(ConfigHelper.ConfigPath.parse(
@@ -247,7 +252,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         addRenderableWidget(newPlaceholderTabButton);
 
         int ri = Math.min(index, placeholders.size() - 1);
-        selectPlaceholder(false, placeholders.isEmpty() ? -1 : ri, placeholders.isEmpty() ? invalid.copy() : placeholderTabButtons.get(ri).getPlaceholder());
+        selectPlaceholder(true, placeholders.isEmpty() ? -1 : ri, placeholders.isEmpty() ? invalid.copy() : placeholderTabButtons.get(ri).getPlaceholder());
     }
 
     private void buildPlaceholderConfig(int index) {
@@ -295,9 +300,14 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         }
         boolean alt = placeholder.isAlternative();
 
+        List<MutableComponent> roundingOptions = plRoundings.stream()
+                .map(e -> translateLocal("placeholder_config.capture_groups.rounding_selector.tooltip_" + e)).toList();
+        List<MutableComponent> roundingIndicators = plRoundings.stream()
+                        .map(e -> translateLocal("placeholder_config.capture_groups.rounding_selector.indicator_" + e)).toList();
+
         leftGroupRoundingScrollInputLabel = new Label(x + 103, y + 17, CommonComponents.EMPTY).withShadow();
         leftGroupRoundingScrollInput = new SelectionScrollInput(x + 98, y + 11, 16, 18);
-        leftGroupRoundingScrollInput.forOptions(plRoundingsD).format(plRoundingsS::get);
+        leftGroupRoundingScrollInput.forOptions(roundingOptions).format(roundingIndicators::get);
         leftGroupRoundingScrollInput.titled(plRoundingLeftTipHeader.plainCopy().withStyle(s -> s.withColor(HEADER_RGB.getRGB())));
         leftGroupRoundingScrollInput.setState(placeholder.properties().leftGroup().rounding().ordinal());
         leftGroupRoundingScrollInput.calling(i -> onPlaceholderUpdate(psi, placeholder.copy(),
@@ -314,7 +324,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
 
         rightGroupRoundingScrollInputLabel = new Label(x + 229, y + 17, CommonComponents.EMPTY).withShadow();
         rightGroupRoundingScrollInput = new SelectionScrollInput(x + 224, y + 11, 16, 18);
-        rightGroupRoundingScrollInput.forOptions(plRoundingsD).format(plRoundingsS::get);
+        rightGroupRoundingScrollInput.forOptions(roundingOptions).format(roundingIndicators::get);
         rightGroupRoundingScrollInput.titled(plRoundingRightTipHeader.plainCopy().withStyle(s -> s.withColor(HEADER_RGB.getRGB())));
         rightGroupRoundingScrollInput.setState(placeholder.properties().rightGroup().rounding().ordinal());
         rightGroupRoundingScrollInput.calling(i -> onPlaceholderUpdate(psi, placeholder.copy(),
@@ -355,9 +365,16 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
 
         readjustPlaceholderConfigLabelPositions(x, y);
 
+        List<MutableComponent> operationsFull = plOperations.stream()
+                .map(e -> translateLocal("placeholder_config.capture_groups.operation_selector."
+                        + (!alt ? "standard" : "alternative") + "." + e + "_full")).toList();
+        List<MutableComponent> operationsShort = plOperations.stream()
+                .map(e -> translateLocal("placeholder_config.capture_groups.operation_selector."
+                        + (!alt ? "standard" : "alternative") + "." + e + "_short")).toList();
+
         leftGroupOperationSelectorLabel = new Label(x + 103, y + 38, CommonComponents.EMPTY).withShadow();
         leftGroupOperationSelector = new SelectionScrollInput(x + 98, y + 32, !alt ? 69 : 44, 18);
-        leftGroupOperationSelector.forOptions(!alt ? plOperations : plOperationsAlt).writingTo(leftGroupOperationSelectorLabel)
+        leftGroupOperationSelector.forOptions(operationsFull).format(operationsShort::get).writingTo(leftGroupOperationSelectorLabel)
                 .setState(placeholder.properties().leftGroup().operation().ordinal());
         leftGroupOperationSelector.titled(plOperationLeftTipHeader.plainCopy().withStyle(s -> s.withColor(HEADER_RGB.getRGB())));
         leftGroupOperationSelector.calling(s -> selectCaptureGroupOperation(psi, placeholder, 0, s));
@@ -366,7 +383,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         if (alt) {
             middleGroupOperationSelectorLabel = new Label(x + 152, y + 38, CommonComponents.EMPTY).withShadow();
             middleGroupOperationSelector = new SelectionScrollInput(x + 147, y + 32, 44, 18);
-            middleGroupOperationSelector.forOptions(plOperationsAlt).writingTo(middleGroupOperationSelectorLabel)
+            middleGroupOperationSelector.forOptions(operationsFull).format(operationsShort::get).writingTo(middleGroupOperationSelectorLabel)
                     .setState(placeholder.properties().middleGroupOperation().ordinal());
             middleGroupOperationSelector.titled(plOperationMiddleTipHeader.plainCopy().withStyle(s -> s.withColor(HEADER_RGB.getRGB())));
             middleGroupOperationSelector.calling(s -> selectCaptureGroupOperation(psi, placeholder, 1, s));
@@ -375,7 +392,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
 
         rightGroupOperationSelectorLabel = new Label(x + (!alt ? 176 : 201), y + 38, CommonComponents.EMPTY).withShadow();
         rightGroupOperationSelector = new SelectionScrollInput(x + (!alt ? 171 : 196), y + 32, !alt ? 69 : 44, 18);
-        rightGroupOperationSelector.forOptions(!alt ? plOperations : plOperationsAlt).writingTo(rightGroupOperationSelectorLabel)
+        rightGroupOperationSelector.forOptions(operationsFull).format(operationsShort::get).writingTo(rightGroupOperationSelectorLabel)
                 .setState(placeholder.properties().rightGroup().operation().ordinal());
         rightGroupOperationSelector.titled(plOperationRightTipHeader.plainCopy().withStyle(s -> s.withColor(HEADER_RGB.getRGB())));
         rightGroupOperationSelector.calling(s -> selectCaptureGroupOperation(psi, placeholder, 2, s));
@@ -383,7 +400,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
 
         if (enableResetCaptureGroupsButton) {
             resetCaptureGroupsButton = new TextureButton(x + 164, y + 16, 11, 11, RLE_PL_CONFIG_RESET, RLE_PL_CONFIG_RESET_H);
-            resetCaptureGroupsButton.withCallback(() -> resetPlaceholderProperties(psi, placeholder)); // TODO: mind the config when adding tooltip text
+            resetCaptureGroupsButton.withCallback(() -> resetPlaceholderProperties(psi, placeholder));
             if (resetButtonHoldShiftToResetValues || resetButtonHoldShiftToResetRoundings || resetButtonHoldShiftToResetOperations)
                 resetCaptureGroupsButton.withSpecialHoverTexture(AllKeys.SHIFT_MODIFIER, RLE_PL_CONFIG_RESET_HR);
             resetCaptureGroupsButton.setNonFocusable();
@@ -468,24 +485,13 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         graphics.fillGradient(0, 0, this.width, this.height, -1072689136, -804253680);
         BACKGROUND.render(graphics, x, y);
 
-        int hX = x + BACKGROUND.getWidth() / 2 - font.width(header) / 2;
-        graphics.drawString(font, header, hX, y + 4, 0x505050, false);
-
-        graphics.drawString(font, String.format("[%d; %d]", mouseX - x, mouseY - y), x + 10, y + 4, 0x505050, false);
+        int hX = x + BACKGROUND.getWidth() / 2 - font.width(title) / 2;
+        graphics.drawString(font, title, hX, y + 4, 0x505050, false);
 
         renderElements(graphics, x, y);
 
-        /*if (!placeholders.isEmpty()) {
-            graphics.drawString(font, String.format("Placeholders: %d; avg width: %d",
-                    placeholders.size(), calculatePlaceholderButtonWidth(false)), x + 10, y - 10, 0xFFFFFF, false);
-
-            if (tabWidthDistributionMode == TabWidthDistributionMode.EVEN) graphics.drawString(font, String.format("Gaps: %d (left: %d)",
-                    calculatePlaceholderButtonGaps(), calculatePlaceholderButtonLeftGap()), x + 200, y - 10, 0xFFFFFF, false);
-            else graphics.drawString(font, String.format("Tab widths: %s",
-                    calculatePlaceholderButtonWidths()), x + 200, y - 10, 0xFFFFFF, false);
-        }*/
-
-        refreshTooltips();
+        if (shiftHeldLastFrame != AllKeys.shiftDown()) refreshTooltips();
+        shiftHeldLastFrame = AllKeys.shiftDown();
     }
 
     private void renderElements(GuiGraphics graphics, int x, int y) {
@@ -632,8 +638,8 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         }
     }
 
-    private void refreshTooltips() { // every frame
-        HashMap<AbstractSimiWidget, List<Component>> widgetsWithInnerTooltips = new HashMap<>() {{
+    private void refreshTooltips() { // called every time AllKeys.shiftDown() changes state & after refreshTooltipsLazily()
+        HashMap<AbstractSimiWidget, List<? extends Component>> widgetsWithInnerTooltips = new HashMap<>() {{
             put(standardPlaceholderCheckbox, plTypeTipInner);
             put(alternativePlaceholderCheckbox, plTypeTipInner);
             put(placeholderTypeTogglingArea, plTypeTipInner);
@@ -650,91 +656,82 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
                 t.clear();
                 t.add(title);
                 t.add(DisplayLinkScreenMixinSubstitute.holdShiftFixed());
-                List<Component> it = widgetsWithInnerTooltips.get(widget);
+                List<? extends Component> it = widgetsWithInnerTooltips.get(widget);
                 if (AllKeys.shiftDown() && it != null && it.stream().noneMatch(Objects::isNull)) t.addAll(it);
             }
         }
+
+        resetCaptureGroupsButton.getToolTip().clear();
+        resetCaptureGroupsButton.getToolTip().addAll(buildResetButtonTip());
     }
 
-    private void refreshTooltipsLazily() { // on demand
+    @SuppressWarnings("DataFlowIssue")
+    private void refreshTooltipsLazily() { // called on demand
         if (selectedPlaceholder == null || selectedPlaceholder.isType(INVALID)) return;
 
-        String pl = selectedPlaceholder.getString(), pln = selectedPlaceholder.copy().nonEscaped().getString();
-        Component plr = Component.literal("$"), plb = Component.literal("}5$6{");
+        String pl = selectedPlaceholder.getString(), pln = selectedPlaceholder.copy().asNotEscaped().getString();
         boolean s = selectedPlaceholder.isStandard();
         boolean e = selectedPlaceholder.isEscaped();
         boolean r = selectedPlaceholder.flags().isReversed();
         boolean b = selectedPlaceholder.flags().isBifurcatable();
+        Component plb = translateLocal("placeholder_config.flags.bifurcatable.tooltip_2_placeholder");
+        if (!s) plb = Component.literal(AttachedLabelProcessingUtils.getPlaceholder(plb.getString(), 0).withType(TRIM_ALT).getString());
 
         Function<Boolean, Component> indicator = on -> (on ? plFlagTipEnabled : plFlagTipDisabled).copy().withStyle(on ? GREEN : RED);
         /*BiFunction<Boolean, String, String> exampleInput = (doModify, fallback) ->
                 !previewInput.isBlank() ? (doModify ? AttachedLabelProcessingUtils.breakDownAndAssembleLabel(pl, previewInput) : previewInput) : fallback;*/
-        TriFunction<Boolean, String, String, Component> example = (on, ds, es) ->
-                Component.literal(ds).withStyle(on ? WHITE : DARK_GRAY)
-                        .append(Component.literal(" -> ").withStyle(GRAY)
-                                .append(Component.literal(es).withStyle(!on ? WHITE : DARK_GRAY)));
-        Component ex = Component.literal("Example:").withStyle(GRAY);
-        Function<Component, Component> exw = plh -> Component.literal(String.format("Example with %s as the placeholder:", plh.getString())).withStyle(GRAY);
+        TriFunction<Boolean, MutableComponent, MutableComponent, Component> example = (on, ds, es) ->
+                ds.withStyle(on ? WHITE : DARK_GRAY).append(Component.literal(" -> ").withStyle(GRAY).append(es.withStyle(!on ? WHITE : DARK_GRAY)));
+        Component ex = translateLocal("placeholder_config.flags.shared.tooltip_example").withStyle(GRAY);
+        Function<Component, Component> exw = plh ->
+                translateLocal("placeholder_config.flags.shared.tooltip_example_dynamic", plh.copy().withStyle(WHITE)).withStyle(GRAY);
 
-        plTypeTipInner = List.of(
-                CommonComponents.EMPTY,
-                Component.literal("A text representation format of the Placeholder.").withStyle(GRAY),
-                CommonComponents.EMPTY,
-                sel.apply(s, Component.literal("Standard")).copy()
-                        .append(Component.literal(": clean and simplistic;").withStyle(GRAY)),
-                sel.apply(!s, Component.literal("Alternative")).copy()
-                        .append(Component.literal(": strict and demonstrative.").withStyle(GRAY)),
-                CommonComponents.EMPTY,
-                Component.literal(s ? pl : selectedPlaceholder.copy()
-                                .withType(TRIM).getString()).withStyle(s ? WHITE : DARK_GRAY)
-                        .append(Component.literal(s ? " <- " : " -> ").withStyle(GRAY))
-                        .append(Component.literal(!s ? pl : selectedPlaceholder.copy()
-                                .withType(TRIM_ALT).getString()).withStyle(!s ? WHITE : DARK_GRAY)),
-                CommonComponents.EMPTY,
-                Component.literal("The choice of type doesn't change the result,").withStyle(GRAY),
-                Component.literal("and they are interconvertible.").withStyle(GRAY)
-        );
+        plTypeTipInner = Stream.of(
+                translateMultiline("gui.rich_label_editor.placeholder_config.type.tooltip_1", GRAY.getColor()).stream(),
+                translateMultiline("gui.rich_label_editor.placeholder_config.type.tooltip_2", GRAY.getColor(),
+                        sel.apply(s, translateLocal("placeholder_config.type.tooltip_2_s")),
+                        sel.apply(!s, translateLocal("placeholder_config.type.tooltip_2_a"))).stream(),
+                Stream.of(translateLocal("placeholder_config.type.tooltip_3",
+                        Component.literal(s ? pl : selectedPlaceholder.copy().withType(TRIM).getString()).withStyle(s ? WHITE : DARK_GRAY),
+                        Component.literal(s ? "<-" : "->").withStyle(GRAY),
+                        Component.literal(!s ? pl : selectedPlaceholder.copy().withType(TRIM_ALT).getString()).withStyle(!s ? WHITE : DARK_GRAY))),
+                translateMultiline("gui.rich_label_editor.placeholder_config.type.tooltip_4", GRAY.getColor()).stream()
+        ).flatMap(a1 -> a1).toList();
 
-        plFlagEscapedTipInner = List.of(
-                indicator.apply(e),
-                CommonComponents.EMPTY,
-                Component.literal("Turn the Placeholder into a").withStyle(GRAY),
-                Component.literal("literal sequence of characters.").withStyle(GRAY),
-                CommonComponents.EMPTY,
-                ex,
-                example.apply(!e, "Information", pln)
-        );
+        plFlagEscapedTipInner = Stream.of(
+                Stream.of(indicator.apply(e)),
+                translateMultiline("gui.rich_label_editor.placeholder_config.flags.escaped.tooltip_1", GRAY.getColor()).stream(),
+                Stream.of(ex),
+                Stream.of(example.apply(!e, translateLocal("placeholder_config.flags.escaped.tooltip_2_keyword"), Component.literal(pln)))
+        ).flatMap(b1 -> b1).toList();
 
-        plFlagReversedTipInner = List.of(
-                indicator.apply(r),
-                CommonComponents.EMPTY,
-                Component.literal("Mirror the input substring.").withStyle(GRAY),
-                CommonComponents.EMPTY,
-                exw.apply(plr),
-                example.apply(!r, "Drawer", AttachedLabelProcessingUtils.breakDownAndAssembleLabel(plr.getString() + "'!'", "Drawer"))
-        );
+        plFlagReversedTipInner = Stream.of(
+                Stream.of(indicator.apply(r)),
+                translateMultiline("gui.rich_label_editor.placeholder_config.flags.reversed.tooltip_1", GRAY.getColor()).stream(),
+                Stream.of(exw.apply(Component.literal(dollar.getString()))),
+                Stream.of(example.apply(!r, translateLocal("placeholder_config.flags.reversed.tooltip_2_keyword"),
+                        Component.literal(AttachedLabelProcessingUtils.breakDownAndAssembleLabel(dollar.copy().asReversed().getString(),
+                                translateLocal("placeholder_config.flags.reversed.tooltip_2_keyword").getString()))))
+        ).flatMap(c1 -> c1).toList();
 
-        plFlagBifurcatableTipInner = List.of(
-                indicator.apply(b),
-                CommonComponents.EMPTY,
-                Component.literal("Allow the capture groups, whenever both are").withStyle(GRAY),
-                Component.literal("of type “preserve” and their combined values").withStyle(GRAY),
-                Component.literal("are greater than the length of the input string,").withStyle(GRAY),
-                Component.literal("to both grab the part where their reaches").withStyle(GRAY),
-                Component.literal("overlap, thus duplicating it.").withStyle(GRAY),
-                CommonComponents.EMPTY,
-                exw.apply(plb),
-                example.apply(!b, "Toolbox", AttachedLabelProcessingUtils.breakDownAndAssembleLabel(plb.getString() + "':'", "Toolbox"))
-        );
+        plFlagBifurcatableTipInner = Stream.of(
+                Stream.of(indicator.apply(b)),
+                translateMultiline("gui.rich_label_editor.placeholder_config.flags.bifurcatable.tooltip_1", GRAY.getColor(),
+                        translateLocal("placeholder_config.capture_groups.operation_selector."
+                                + (s ? "standard" : "alternative") + ".cut_full")).stream(),
+                Stream.of(exw.apply(plb)),
+                Stream.of(example.apply(!b, translateLocal("placeholder_config.flags.bifurcatable.tooltip_2_keyword"),
+                        Component.literal(AttachedLabelProcessingUtils.breakDownAndAssembleLabel(AttachedLabelProcessingUtils
+                                .getPlaceholder(plb.getString(), 0).asBifurcatable().getString(),
+                                translateLocal("placeholder_config.flags.bifurcatable.tooltip_2_keyword").getString()))))
+        ).flatMap(d1 -> d1).toList();
 
         prOutputTipInner = new ArrayList<>();
         prOutputTipInner.add(CommonComponents.EMPTY);
-        if (previewInput.isBlank()) prOutputTipInner.addAll(List.of(
-                Component.literal("Type something into the").withStyle(GRAY),
-                Component.literal("Input Information Example").withStyle(GRAY),
-                Component.literal("field to see how each").withStyle(GRAY),
-                Component.literal("placeholder transforms it.").withStyle(GRAY)
-        ));
+        if (previewInput.isBlank()) prOutputTipInner.addAll(
+                translateMultiline("gui.rich_label_editor.preview.output_tooltip_empty", GRAY.getColor(),
+                        translateLocal("preview.input_hint").withColor(0xF8F8EC))
+        );
         else if (!placeholders.isEmpty()) {
             int sz = placeholders.sequencedValues().size(), lim = prOutputTipMaxPlRows;
             placeholders.sequencedValues().stream().limit(lim).forEach(p ->
@@ -742,8 +739,43 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
                             .append(Component.literal(" -> ").withStyle(GRAY)
                                     .append(Component.literal(AttachedLabelProcessingUtils.breakDownAndAssembleLabel(p.getString(), previewInput))
                                             .withColor(!p.isEscaped() ? PlaceholderColoringUtils.getHighlightColor(p) : 0xFFFFFF)))));
-            if (sz > lim) prOutputTipInner.add(Component.literal("...and " + (sz - lim) + " more.").withStyle(DARK_GRAY));
+            if (sz > lim) prOutputTipInner.add(translateLocal("preview.output_tooltip_footer",
+                    Component.literal("" + (sz - lim)).withStyle(GRAY)).withStyle(DARK_GRAY));
         }
+
+        refreshTooltips();
+    }
+
+    @SuppressWarnings("DataFlowIssue")
+    private List<Component> buildResetButtonTip() {
+        String l = "placeholder_config.capture_groups.reset_button.";
+        boolean v = !resetButtonHoldShiftToResetValues, r = !resetButtonHoldShiftToResetRoundings, o = !resetButtonHoldShiftToResetOperations;
+        List<Component> noShift = new ArrayList<>(), needShift = new ArrayList<>();
+        Collections.addAll((v ? noShift : needShift), translateLocal(l + "values"));
+        Collections.addAll((r ? noShift : needShift), translateLocal(l + "roundings"));
+        Collections.addAll((o ? noShift : needShift), translateLocal(l + "operations"));
+
+        boolean three = false, two = false, one = false, none = false;
+        switch (noShift.size()) {
+            case 3 -> three = true;
+            case 2 -> two = true;
+            case 1 -> one = true;
+            case 0 -> none = true;
+        }
+
+        List<Component> result = new ArrayList<>();
+
+        result.add(translateLocal(l + "header",
+                (three || none) ? translateLocal(l + "all_elements")
+                        : two ? translateLocal(l + "two_elements", noShift.toArray()) : noShift.getFirst())
+                .withColor(HEADER_RGB.getRGB()));
+
+        if (!three) result.add((translateLocal(l + "hint", CreateLang.translateDirect("tooltip.keyShift")
+                        .withColor(hasShiftDown() ? 0xFFD4CC : GRAY.getColor()),
+                none ? translateLocal(l + "any_elements") : translateLocal(l + "more_elements",
+                        one ? translateLocal(l + "two_elements", needShift.toArray()) : needShift.getFirst()))).withStyle(DARK_GRAY));
+
+        return result;
     }
 
     private void drawInputBox(GuiGraphics graphics, int x, int y, int width) {
@@ -1123,4 +1155,8 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
 
     public enum CounterPosition { INLINE, SEPARATED, DYNAMIC, HIDDEN }
     public enum TabWidthDistributionMode { EVEN, UNEVEN }
+
+    private MutableComponent translateLocal(String key, Object... args) {
+        return translate("gui.rich_label_editor." + key, args);
+    }
 }

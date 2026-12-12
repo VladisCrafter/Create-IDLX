@@ -6,6 +6,7 @@ import com.vladiscrafter.createidlx.registry.CreateIDLXDisplaySources;
 import net.createmod.catnip.lang.LangBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -21,11 +22,9 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.MissingFormatArgumentException;
-import java.util.UnknownFormatConversionException;
+import java.util.*;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 @Mod(value = CreateIDLX.ID)
 public class CreateIDLX {
@@ -57,18 +56,29 @@ public class CreateIDLX {
     }
 
     public static List<MutableComponent> translateMultiline(String key, int color, Object... args) {
-        String raw = CreateIDLX.translate(key, "%s").getString();
+        return translateMultiline(key, ChatFormatting.WHITE, color, args);
+    }
+
+    public static List<MutableComponent> translateMultiline(String key, ChatFormatting style, int color, Object... args) {
+        String[] argHolders = IntStream.rangeClosed(1, args.length).mapToObj("%%%d$s"::formatted).toArray(String[]::new);
+        String raw = CreateIDLX.translate(key, (Object[]) argHolders).getString();
         String[] splitStr = raw.split(Pattern.quote("\n"));
-        List<MutableComponent> split = new ArrayList<>(List.of());
+        List<MutableComponent> split = new ArrayList<>();
         String[] parts;
         for (String string : splitStr) {
-            if (string.contains("%s")) {
-                parts = string.split(Pattern.quote("%s"));
-                split.add(Component.literal(parts[0]).withStyle(s -> s.withColor(color))
-                        .append((MutableComponent) args[0]).append(Component.literal(parts[1]).withStyle(s -> s.withColor(color))));
+            if (string.matches(".*%\\d\\$s.*")) {
+                int i = 1;
+                parts = string.split("%\\d\\$s", -1);
+                try {
+                    i = Integer.parseInt("" + string.charAt(parts.length > 0 ? string.split("%\\d\\$s", -1)[0].length() + 1 : 1));
+                } catch (NumberFormatException ignored) {}
+                split.add((parts.length > 0 ? Component.literal(parts[0]).withStyle(style).withColor(color) : CommonComponents.EMPTY.plainCopy())
+                        .append((MutableComponent) args[i - 1])
+                        .append(parts.length > 1 ? Component.literal(parts[1]).withStyle(style).withColor(color) : CommonComponents.EMPTY));
             }
-            else split.add(Component.literal(string).withStyle(s -> s.withColor(color)));
+            else split.add(Component.literal(string).withStyle(style).withColor(color));
         }
+        if (raw.endsWith("\n")) split.add(CommonComponents.EMPTY.plainCopy());
         return split;
     }
 

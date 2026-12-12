@@ -4,6 +4,7 @@ import com.simibubi.create.AllKeys;
 import com.simibubi.create.AllSoundEvents;
 import com.simibubi.create.foundation.gui.widget.Label;
 import com.simibubi.create.foundation.gui.widget.ScrollInput;
+import com.vladiscrafter.createidlx.CreateIDLX;
 import com.vladiscrafter.createidlx.config.CIDLXConfigs;
 import com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelPart.*;
 import net.minecraft.ChatFormatting;
@@ -11,13 +12,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import org.apache.commons.lang3.math.Fraction;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.LinkedHashMap;
-import java.util.LinkedList;
-import java.util.List;
+import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
@@ -33,22 +33,10 @@ public class RLECaptureGroupScrollInput extends ScrollInput {
     protected LinkedHashMap<CaptureGroupValueType, Number> cache;
     protected BiConsumer<CaptureGroup, CaptureGroup> onScroll;
 
-    final Component titleL = Component.literal("Left Capture Group Value");
-    final Component titleR = Component.literal("Right Capture Group Value");
-    final Component scrollToModifyChars = Component.literal("Scroll to Modify the Amount");
-    final Component scrollToModifyFrac = Component.literal("Scroll to Modify the Fraction");
-    final Component scrollToModifyPropDen = Component.literal("Scroll to Modify the Denominator");
-    final Component ctrlToModifyPropDen = Component.literal("Ctrl to Modify the Denominator");
-    final Component scrollToModifyPropNum = Component.literal("Scroll to Modify the Numerator");
-    final Component ctrlToModifyPropNum = Component.literal("Ctrl to Modify the Numerator");
-    final Component typeTitleL = Component.literal("Left Capture Group Type");
-    final Component typeTitleR = Component.literal("Right Capture Group Type");
-    final LinkedList<Component> typeOptions = new LinkedList<>(List.of(
-            Component.literal("Characters"),
-            Component.literal("Decimal Fraction"),
-            Component.literal("Percentage Fraction"),
-            Component.literal("Proper Fraction")));
-    final Component altToCycleType = Component.literal("Alt to Select the Value Type");
+    final Component scrollToModifyChars = translateLocal("tooltip_hint_c");
+    final Component scrollToModifyFrac = translateLocal("tooltip_hint_c");
+    final LinkedList<String> typeOptions = new LinkedList<>(List.of("char", "dec", "per", "prop"));
+    final Component altToCycleType = translateLocal("tooltip_hint_2");
 
     public static final Integer NEW_INTEGER = 0;
     public static final BigDecimal NEW_DECIMAL = BigDecimal.valueOf(0.5);
@@ -211,32 +199,33 @@ public class RLECaptureGroupScrollInput extends ScrollInput {
         updateTooltip();
     }
 
+    @SuppressWarnings("DataFlowIssue")
     @Override
     public void updateTooltip() {
         toolTip.clear();
-        Component title = !r ? titleL : titleR, typeTitle = !r ? typeTitleL : typeTitleR;
-        if (title == null) return;
+        Component title = translateLocal("tooltip_header_" + (!r ? "l" : "r")),
+                typeTitle = translateLocal("tooltip_header_2_" + (!r ? "l" : "r"));
         toolTip.add(title.plainCopy().withStyle(s -> s.withColor(HEADER_RGB.getRGB())));
         if (hint != null) toolTip.add(hint.plainCopy().withStyle(s -> s.withColor(HINT_RGB.getRGB())));
 
-        toolTip.add((cg.valueType() == FR_PROPER
-                ? (swapProperFractionManagementControls ? scrollToModifyPropNum : scrollToModifyPropDen)
-                : cg.valueType() != CHARS ? scrollToModifyFrac : scrollToModifyChars)
-                .plainCopy().withStyle(ChatFormatting.ITALIC, ChatFormatting.DARK_GRAY));
-
-        if (cg.valueType() == CaptureGroupValueType.FR_PROPER) toolTip.add(
-                (swapProperFractionManagementControls ? ctrlToModifyPropDen : ctrlToModifyPropNum).plainCopy().
-                withStyle(ChatFormatting.ITALIC, ChatFormatting.DARK_GRAY));
-
-        if (cg.valueType() != CaptureGroupValueType.FR_PROPER)
+        if (cg.valueType() != CaptureGroupValueType.FR_PROPER) {
+            toolTip.add((cg.valueType() != CHARS ? scrollToModifyFrac : scrollToModifyChars)
+                    .plainCopy().withStyle(ChatFormatting.ITALIC, ChatFormatting.DARK_GRAY));
             toolTip.add(shiftScrollsFaster.plainCopy().withStyle(ChatFormatting.ITALIC, ChatFormatting.DARK_GRAY));
+        } else {
+            List<Component> denAndNum = new ArrayList<>(Arrays.asList(translateLocal("tooltip_hint_p_den"), translateLocal("tooltip_hint_p_num")));
+            if (swapProperFractionManagementControls) Collections.reverse(denAndNum);
+            toolTip.addAll(CreateIDLX.translateMultiline("gui.rich_label_editor.placeholder_config.capture_groups.value_input.tooltip_hint_p",
+                    ChatFormatting.ITALIC, ChatFormatting.DARK_GRAY.getColor(), denAndNum.toArray()));
+        }
+
         toolTip.add(CommonComponents.EMPTY);
 
         toolTip.add(typeTitle.plainCopy().withStyle(s -> s.withColor(HEADER_RGB.getRGB())));
         for (CaptureGroupValueType vt : CaptureGroupValueType.values())
             toolTip.add(Component.empty()
                         .append((vt == cg.valueType() ? "-" : "") + "> ")
-                        .append(typeOptions.get(vt.ordinal()))
+                        .append(translateLocal("tooltip_type_" + typeOptions.get(vt.ordinal())))
                         .withStyle(vt == cg.valueType() ? ChatFormatting.WHITE : ChatFormatting.GRAY));
         toolTip.add(altToCycleType.plainCopy().withStyle(ChatFormatting.ITALIC, ChatFormatting.DARK_GRAY));
     }
@@ -255,5 +244,9 @@ public class RLECaptureGroupScrollInput extends ScrollInput {
 
     private Component formatFraction(Fraction v) {
         return Component.literal(String.format("%s", v.toString()));
+    }
+
+    private MutableComponent translateLocal(String key, Object... args) {
+        return CreateIDLX.translate("gui.rich_label_editor.placeholder_config.capture_groups.value_input." + key, args);
     }
 }

@@ -110,8 +110,41 @@ public class AttachedLabelPart {
             return flags.escaped;
         }
 
-        public Placeholder nonEscaped() {
+        public Placeholder asEscaped() {
+            this.flags.setEscaped(true);
+            return reconstruct();
+        }
+
+        public Placeholder asNotEscaped() {
             this.flags.setEscaped(false);
+            return reconstruct();
+        }
+
+        public boolean isReversed() {
+            return flags.reversed;
+        }
+
+        public Placeholder asReversed() {
+            this.flags.setReversed(true);
+            return reconstruct();
+        }
+
+        public Placeholder asNotReversed() {
+            this.flags.setReversed(false);
+            return reconstruct();
+        }
+
+        public boolean isBifurcatable() {
+            return flags.bifurcatable;
+        }
+
+        public Placeholder asBifurcatable() {
+            this.flags.setBifurcatable(true);
+            return reconstruct();
+        }
+
+        public Placeholder asNotBifurcatable() {
+            this.flags.setBifurcatable(false);
             return reconstruct();
         }
 

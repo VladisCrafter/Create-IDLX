@@ -1,5 +1,6 @@
 package com.vladiscrafter.createidlx.util.widget.rle;
 
+import com.vladiscrafter.createidlx.CreateIDLX;
 import com.vladiscrafter.createidlx.config.CIDLXConfigs;
 import com.vladiscrafter.createidlx.foundation.gui.CreateIDLXGuiTextures;
 import com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelPart;
@@ -131,7 +132,7 @@ public class RLEPlaceholderTabButton extends AbstractSimiWidget {
             }
 
             Font font = Minecraft.getInstance().font;
-            MutableComponent indexText = Component.literal(String.format("#%d", index + 1)); // TODO: make translatable
+            MutableComponent indexText = CreateIDLX.translate("gui.rich_label_editor.tab_button_header", index + 1);
             MutableComponent text = displayFullPlaceholdersInTabHeaders && font.width(placeholder.getString()) + 2 <= getWidth()
                     ? Component.literal(placeholder.getString())
                      : font.width(indexText) + 2 <= getWidth() ? indexText : Component.literal("" + (index + 1));
