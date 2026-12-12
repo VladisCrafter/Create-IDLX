@@ -58,13 +58,14 @@ public class CIDLXClient extends CIDLXConfigBase {
     public final ConfigEnum<CounterPosition> rleCounterPosition = e(CounterPosition.DYNAMIC, "counterPosition", Comments.rleCounterPosition);
     public final ConfigBool rleEnableScreenConfigButton = b(true, "enableScreenConfigButton", Comments.rleEnableScreenConfigButton);
     public final ConfigBool rleEnableOutputLinePreview = b(true, "enableOutputLinePreview", Comments.rleEnableOutputLinePreview);
-    // TODO: maybe a maximum amount of Placeholders cap (default to 21 for even tab widths even in the uneven mode)
+    public final ConfigInt rlePlaceholderTabsLimit = i(21, 0,"placeholderTabsLimit", Comments.rlePlaceholderTabsLimit, Comments.defaultZero);
 
     public final ConfigGroup rlePlaceholderTabsSettings = group(3, "placeholderTabsSettings", "Placeholder Tabs Settings");
     public final ConfigEnum<TabWidthDistributionMode> rleTabWidthDistributionMode = e(TabWidthDistributionMode.UNEVEN, "tabWidthDistributionMode", Comments.rleTabWidthDistributionMode);
     public final ConfigBool rleTabsDisplayFullPlaceholdersInTabHeaders = b(true, "displayFullPlaceholdersInTabHeaders", Comments.rleTabsDisplayFullPlaceholdersInTabHeaders);
     public final ConfigBool rleTabsDeletePlaceholderWithRightClick = b(true, "deletePlaceholderWithRightClick", Comments.rleTabsDeletePlaceholderWithRightClick);
     public final ConfigBool rleTabsDuplicatePlaceholderWithMiddleClick = b(true, "duplicatePlaceholderWithMiddleClick", Comments.rleTabsDuplicatePlaceholderWithMiddleClick);
+    public final ConfigBool rleTabsSelectPlaceholderTextWithShiftClick = b(true, "selectPlaceholderTextWithShiftClick", Comments.rleTabsSelectPlaceholderTextWithShiftClick);
     public final ConfigBool rleTabsCenterAlignSelectedPlaceholder = b(true, "centerAlignSelectedPlaceholder", Comments.rleTabsCenterAlignSelectedPlaceholder, Comments.centerAlignReference);
     public final ConfigBool rleTabsColorHeaderOutlines = b(true, "colorHeaderOutlines", Comments.rleTabsColorHeaderOutlines);
 
@@ -182,11 +183,13 @@ public class CIDLXClient extends CIDLXConfigBase {
         static String rleCounterPosition = "How should the Character Counter appear: in the same field as the Label or in its own window.";
         static String rleEnableScreenConfigButton = "Enable the 'Configure' button, redirecting to the respective client config section, in Rich Label Editor interface.";
         static String rleEnableOutputLinePreview = "Enable the Output Line Preview section of the Editor.";
+        static String rlePlaceholderTabsLimit = "The maximum amount of Placeholder tabs that can be generated in the Editor. More Placeholders can be added to the Label field manually, but they won't be selectable.";
 
         static String rleTabWidthDistributionMode = "How should the Placeholder tab widths be distributed in uncertain situations: evenly (may create uneven gaps in between) or unevenly (longer placeholders will have wider tabs).";
         static String rleTabsDisplayFullPlaceholdersInTabHeaders = "Display full forms of the Placeholders, instead of the indexes, in the headers of their respective tabs, unless not enough space is present.";
         static String rleTabsDeletePlaceholderWithRightClick = "Enable deleting a placeholder by right-clicking the header of its respective tab.";
         static String rleTabsDuplicatePlaceholderWithMiddleClick = "Enable duplicating a placeholder by middle-clicking the header of its respective tab.";
+        static String rleTabsSelectPlaceholderTextWithShiftClick = "Enable applying text selection over the placeholder by Shift-clicking the header of its respective tab.";
         static String rleTabsCenterAlignSelectedPlaceholder = "Whenever a placeholder is selected, always move the displayed portion of the Label field to make the selected placeholder appear in the center.";
         static String rleTabsColorHeaderOutlines = "Color the outlines of tab headers with highlight colors of respective placeholders.";
 

@@ -7,7 +7,6 @@ import com.simibubi.create.foundation.gui.widget.IconButton;
 import com.simibubi.create.foundation.gui.widget.Label;
 import com.simibubi.create.foundation.gui.widget.SelectionScrollInput;
 import com.simibubi.create.foundation.utility.CreateLang;
-import com.vladiscrafter.createidlx.CreateIDLX;
 import com.vladiscrafter.createidlx.config.CIDLXConfigs;
 import com.vladiscrafter.createidlx.foundation.gui.CreateIDLXGuiTextures;
 import com.vladiscrafter.createidlx.mixin.accessor.create.SelectionScrollInputAccessor;
@@ -143,6 +142,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     final CounterPosition counterPosition = CIDLXConfigs.client.rleCounterPosition.get();
     final boolean enableScreenConfigButton = CIDLXConfigs.client.rleEnableScreenConfigButton.get();
     final boolean enableOutputLinePreview = CIDLXConfigs.client.rleEnableOutputLinePreview.get();
+    final int placeholderTabsLimit = CIDLXConfigs.client.rlePlaceholderTabsLimit.get() > 0 ? CIDLXConfigs.client.rlePlaceholderTabsLimit.get() : Integer.MAX_VALUE;
     final TabWidthDistributionMode tabWidthDistributionMode = CIDLXConfigs.client.rleTabWidthDistributionMode.get();
     final boolean configEnableClearerValueFieldSplitters = CIDLXConfigs.client.rleConfigEnableClearerValueFieldSplitters.get();
     final boolean rleConfigEnablePlaceholderPointer = CIDLXConfigs.client.rleConfigEnablePlaceholderPointer.get();
@@ -155,7 +155,6 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     final boolean highlightProcessedInfoPartsInPreview = CIDLXConfigs.client.rleHighlightProcessedInfoPartsInPreview.get();
     final boolean underlineSelectedPlaceholderInPreview = CIDLXConfigs.client.rleUnderlineSelectedPlaceholderInPreview.get();
     final boolean enableOutputLinePreviewFieldHints = CIDLXConfigs.client.rleEnableOutputLinePreviewFieldHints.get();
-
 
     public DisplayLinkRichLabelEditorScreen(String text, Screen initiator, Consumer<String> onConfirm) {
         super(translate("gui.rich_label_editor.title"));
@@ -219,6 +218,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
 
         clearGroupCaches(true, true);
         onLabelUpdate(text, true);
+        selectPlaceholder(true, 0, placeholders.sequencedValues().getFirst());
         buildPreviewStuff();
     }
 
@@ -232,7 +232,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         boolean even = tabWidthDistributionMode == TabWidthDistributionMode.EVEN;
 
         if (even) tX += calculatePlaceholderButtonLeftGap();
-        for (Placeholder placeholder : placeholders.sequencedValues()) {
+        for (Placeholder placeholder : placeholders.sequencedValues().stream().limit(placeholderTabsLimit).toList()) {
             final int lI = i;
             RLEPlaceholderTabButton t = new RLEPlaceholderTabButton(tX, y,
                     (even ? calculatePlaceholderButtonWidth(false) : calculatePlaceholderButtonWidths().get(lI)), lI, placeholder);
@@ -251,8 +251,8 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         addRenderableWidgets(placeholderTabButtons);
         addRenderableWidget(newPlaceholderTabButton);
 
-        int ri = Math.min(index, placeholders.size() - 1);
-        selectPlaceholder(true, placeholders.isEmpty() ? -1 : ri, placeholders.isEmpty() ? invalid.copy() : placeholderTabButtons.get(ri).getPlaceholder());
+        int ri = Math.min(index, Math.min(placeholders.size(), placeholderTabsLimit) - 1);
+        selectPlaceholder(false, placeholders.isEmpty() ? -1 : ri, placeholders.isEmpty() ? invalid.copy() : placeholderTabButtons.get(ri).getPlaceholder());
     }
 
     private void buildPlaceholderConfig(int index) {
@@ -842,6 +842,8 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     }
 
     public void createNewPlaceholder() {
+        if (placeholders.size() >= placeholderTabsLimit) return;
+
         int cursor = labelBox.getCursorPosition(), highlight = ((EditBoxAccessor) labelBox).createidlx$getHighlightPos();
         List<Integer> placeholdersBeforeCursor = placeholders.sequencedKeySet().stream().filter(si -> si < cursor).toList();
 
@@ -858,7 +860,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     }
 
     private void autoselectNewestPlaceholder() {
-        if (text.equals(cachedText) || placeholders.size() <= cachedPlaceholdersAmount || cachedPlaceholdersAmount == -1) return;
+        if (text.equals(cachedText) || Math.min(placeholders.size(), placeholderTabsLimit) <= cachedPlaceholdersAmount || cachedPlaceholdersAmount == -1) return;
 
         int i, tsi = 0;
         for (int c = 0; c < text.length(); c++) {
@@ -869,7 +871,8 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         }
         final int si = tsi;
         i = new LinkedList<>(placeholders.keySet())
-                .indexOf(placeholders.keySet().stream().filter(i1 -> i1 == si).findAny().orElse(placeholders.size() - 1));
+                .indexOf(placeholders.keySet().stream().filter(i1 -> i1 == si).findAny()
+                        .orElse(Math.min(placeholders.size(), placeholderTabsLimit) - 1));
         if (i > 0 && placeholderTabButtons.get(i).getPlaceholder().isTrimming()) i--;
         if (i != -1) selectPlaceholder(false, i, placeholderTabButtons.get(i).getPlaceholder());
     }
@@ -922,7 +925,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     }
 
     private int calculatePlaceholderButtonWidth(boolean gap) {
-        return (int) ((float) PLACEHOLDER_TABS_SPACE / placeholders.size()) - (gap ? 0 : 2);
+        return (int) ((float) PLACEHOLDER_TABS_SPACE / Math.min(placeholders.size(), placeholderTabsLimit)) - (gap ? 0 : 2);
     }
 
     private int calculatePlaceholderButtonLeftGap() {
@@ -930,11 +933,12 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
     }
 
     private int calculatePlaceholderButtonGaps() {
-        return (int) ((float) PLACEHOLDER_TABS_SPACE - (calculatePlaceholderButtonWidth(true) * placeholders.size()));
+        return (int) ((float) PLACEHOLDER_TABS_SPACE - (calculatePlaceholderButtonWidth(true) * Math.min(placeholders.size(), placeholderTabsLimit)));
     }
 
     private LinkedList<Integer> calculatePlaceholderButtonWidths() {
-        int spare = PLACEHOLDER_TABS_SPACE - (int) ((float) PLACEHOLDER_TABS_SPACE / placeholders.size()) * placeholders.size();
+        int spare = PLACEHOLDER_TABS_SPACE - (int) ((float) PLACEHOLDER_TABS_SPACE
+                / Math.min(placeholders.size(), placeholderTabsLimit)) * Math.min(placeholders.size(), placeholderTabsLimit);
         ArrayList<Placeholder> sorted = placeholders.values().stream()
                 .sorted(Comparator.comparingInt(Placeholder::length).reversed())
                 .limit(spare).collect(Collectors.toCollection(ArrayList::new));
@@ -1106,7 +1110,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
         refreshPlaceholders();
         buildPlaceholderTabs(selectedPlaceholderIndex);
         autoselectNewestPlaceholder();
-        cachedPlaceholdersAmount = placeholders.size();
+        cachedPlaceholdersAmount = Math.min(placeholders.size(), placeholderTabsLimit);
         cachedText = text;
         refreshPreviewOutput();
         refreshTooltipsLazily();

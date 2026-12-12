@@ -18,6 +18,7 @@ public class PlaceholderColoringEditBox extends EditBox {
     int selectedPlaceholderIndex, selectedPlaceholderDisplayPos, selectedPlaceholderLength;
     Vector2i selectedPlaceholderX;
 
+    final boolean selectPlaceholderTextWithShiftClick = CIDLXConfigs.client.rleTabsSelectPlaceholderTextWithShiftClick.get();
     final boolean rleCenterAlignSelectedPlaceholder = CIDLXConfigs.client.rleTabsCenterAlignSelectedPlaceholder.get();
     final boolean stretchColoringForPartlyVisiblePlaceholders = CIDLXConfigs.client.stretchColoringForPartlyVisiblePlaceholders.get();
     /*final boolean hideEscapingOfDisabledPlaceholders = CIDLXConfigs.server.hideEscapingOfDisabledPlaceholders.get();*/
@@ -55,7 +56,7 @@ public class PlaceholderColoringEditBox extends EditBox {
                 .length() - selectedPlaceholderLength / 2);
 
         setCursorPosition(selectedPlaceholderDisplayPos + selectedPlaceholderLength);
-        if (!select) setHighlightPos(selectedPlaceholderDisplayPos + selectedPlaceholderLength);
+        if (!selectPlaceholderTextWithShiftClick || !select) setHighlightPos(selectedPlaceholderDisplayPos + selectedPlaceholderLength);
 
         if (cursorPosCache > -1) {
             setCursorPosition(cursorPosCache);
