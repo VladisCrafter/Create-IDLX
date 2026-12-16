@@ -59,19 +59,19 @@ public abstract class SingleLineDisplaySourceMixin {
 
         String processedLine = breakDownAndAssembleLabel(label, information);
 
-        if (anyVisualizationConfigEnabled(context)) {
+
+        if (stats.type() instanceof NixieTubeDisplayTarget ntdt) {
             int length = processedLine.length(), maxLength;
+            String line = processedLine;
+            NixieTubeBlock.walkNixies(context.level(), context.getTargetPos(), false, (currentPos, rowPosition) -> {
+                if (context.level().getBlockEntity(currentPos) instanceof NixieTubeBlockEntity nixie)
+                    ((NixieTubeBlockEntityInternalCustomTextHolder) nixie)
+                            .createidlx$setInternalCustomText(anyVisualizationConfigEnabled(context) ? line : "");
+            });
 
-            if (stats.type() instanceof NixieTubeDisplayTarget ntdt) {
-                String line = processedLine;
-                NixieTubeBlock.walkNixies(context.level(), context.getTargetPos(), false, (currentPos, rowPosition) -> {
-                    BlockEntity blockEntity = context.level().getBlockEntity(currentPos);
-                    if (blockEntity instanceof NixieTubeBlockEntity nixie)
-                        ((NixieTubeBlockEntityInternalCustomTextHolder) nixie).createidlx$setInternalCustomText(line);
-                });
+            maxLength = ((NixieTubeDisplayTargetAccessor) ntdt).createidlx$invokeGetWidth(context);
 
-                maxLength = ((NixieTubeDisplayTargetAccessor) ntdt).createidlx$invokeGetWidth(context);
-
+            if (anyVisualizationConfigEnabled(context)) {
                 if (centerText(context) && length < maxLength - 1) {
                     int leftMargin = ((maxLength - length) / 2), rightMargin = (maxLength - length) - leftMargin;
                     processedLine = " ".repeat(leftMargin) + processedLine + " ".repeat(rightMargin);

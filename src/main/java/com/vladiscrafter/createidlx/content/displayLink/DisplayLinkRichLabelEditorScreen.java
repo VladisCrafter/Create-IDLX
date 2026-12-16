@@ -7,6 +7,7 @@ import com.simibubi.create.foundation.gui.widget.IconButton;
 import com.simibubi.create.foundation.gui.widget.Label;
 import com.simibubi.create.foundation.gui.widget.SelectionScrollInput;
 import com.simibubi.create.foundation.utility.CreateLang;
+import com.vladiscrafter.createidlx.CreateIDLX;
 import com.vladiscrafter.createidlx.config.CIDLXConfigs;
 import com.vladiscrafter.createidlx.foundation.gui.CreateIDLXGuiTextures;
 import com.vladiscrafter.createidlx.mixin.accessor.create.SelectionScrollInputAccessor;
@@ -879,7 +880,7 @@ public class DisplayLinkRichLabelEditorScreen extends AbstractSimiScreen {
 
     public void selectPlaceholder(boolean manual, int index, Placeholder placeholder) {
         if (index > -1) {
-            if (index == 0 || index != selectedPlaceholderIndex) {
+            if (index != selectedPlaceholderIndex) {
                 clearGroupCaches(true, true);
                 if (placeholder.properties().leftGroup().operation() == CaptureGroupOperation.NONE) leftGroupScrollInputLabelCache = plValueNone.copy();
                 if (placeholder.properties().rightGroup().operation() == CaptureGroupOperation.NONE) rightGroupScrollInputLabelCache = plValueNone.copy();

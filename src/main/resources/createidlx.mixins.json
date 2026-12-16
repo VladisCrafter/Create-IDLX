@@ -23,7 +23,8 @@
     "create.elevator.ElevatorContactBlockEntityMixin",
     "create.elevator.ElevatorContraptionMixin",
     "create.fluid.HosePulleyFluidHandlerMixin",
-    "create.nixie.NixieTubeBlockEntityMixin"
+    "create.nixie.NixieTubeBlockEntityMixin",
+    "create.nixie.NixieTubeBlockMixin"
   ],
   "client": [
     "accessor.catnip.UIRenderHelperAccessor",

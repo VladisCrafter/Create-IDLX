@@ -61,10 +61,10 @@ public abstract class SingleLineDisplaySourceClientMixin {
         if ((isFirstLine && allowsLabeling) || (!isFirstLine && !allowsLabeling)) return;
 
         boolean copyColorPresent = context.getTargetBlockEntity() instanceof FlapDisplayBlockEntity;
-        boolean conveyInternalText = context.getSourceBlockEntity() instanceof NixieTubeBlockEntity;
+        boolean reflectFormattingPresent = context.getSourceBlockEntity() instanceof NixieTubeBlockEntity;
 
         int x1 = 0, x2 = copyColorPresent ? 71 : 0;
-        int w1 = conveyInternalText ? 67 : 137, w2 = copyColorPresent ? 66 : 137;
+        int w1 = reflectFormattingPresent ? 67 : 137, w2 = copyColorPresent ? 66 : 137;
 
         if (copyColorPresent)
             ((ModularGuiLineBuilderExt) builder).createidlx$addBinaryScrollInput(x1, w1, (ssi, l) -> {
@@ -72,10 +72,10 @@ public abstract class SingleLineDisplaySourceClientMixin {
                         .setState(1);
             }, "CopyColor");
 
-        if (conveyInternalText)
+        if (reflectFormattingPresent)
             ((ModularGuiLineBuilderExt) builder).createidlx$addBinaryScrollInput(x2, w2, (ssi, l) -> {
-                ssi.titled(CreateIDLX.translate("display_source.nixie_tube.convey_internal_text"))
+                ssi.titled(CreateIDLX.translate("display_source.nixie_tube.reflect_formatting"))
                         .setState(1);
-            }, "ConveyInternalText");
+            }, "ReflectFormatting");
     }
 }

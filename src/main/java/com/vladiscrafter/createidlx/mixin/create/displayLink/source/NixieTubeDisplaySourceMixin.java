@@ -41,12 +41,13 @@ public class NixieTubeDisplaySourceMixin implements NixieTubeDisplaySourceColorH
 
     @ModifyReturnValue(method = "provideLine", at = @At(value = "RETURN", ordinal = 1))
     protected MutableComponent createidlx$conditionallyProvideInternalCustomTextAsLine(MutableComponent original, @Local(argsOnly = true) DisplayLinkContext context) {
-        boolean provideInternalCustomText = context.sourceConfig().contains("ConveyInternalText")
-                && context.sourceConfig().getBoolean("ConveyInternalText");
-        if (!provideInternalCustomText) return original;
+        boolean reflectFormatting = context.sourceConfig().contains("ReflectFormatting")
+                && context.sourceConfig().getBoolean("ReflectFormatting");
+        if (reflectFormatting) return original;
 
-        String internalCustomText = ((NixieTubeBlockEntityInternalCustomTextHolder) context.getSourceBlockEntity()).createidlx$getInternalCustomText();
-        return Component.literal(internalCustomText);
+        String internalCustomText = ((NixieTubeBlockEntityInternalCustomTextHolder) context.getSourceBlockEntity())
+                .createidlx$getInternalCustomText();
+        return !internalCustomText.isEmpty() ? Component.literal(internalCustomText) : original;
     }
 
 
