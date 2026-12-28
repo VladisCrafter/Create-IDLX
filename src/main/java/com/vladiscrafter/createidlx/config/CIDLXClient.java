@@ -88,9 +88,8 @@ public class CIDLXClient extends CIDLXConfigBase {
     public final ConfigBool rleEnableOutputLinePreviewFieldHints = b(true, "enableFieldHints", Comments.rleEnableOutputLinePreviewFieldHints);
 
     public final ConfigGroup richLabelEditorButtonOutlineSettings = group(2, "richLabelEditorButtonOutlineSettings", "Attached Label Box Outline Settings");
-    public final ConfigFloat richLabelEditorButtonOutlineFadeInTime = f(0.25F, 0F, 10F, "richLabelEditorButtonOutlineFadeInTime", Comments.seconds, Comments.richLabelEditorButtonOutlineFadeInTime, Comments.defaultZero);
+    public final ConfigFloat richLabelEditorButtonOutlineFadeInTime = f(0.5F, 0F, 10F, "richLabelEditorButtonOutlineFadeInTime", Comments.seconds, Comments.richLabelEditorButtonOutlineFadeInTime, Comments.defaultZero);
     public final ConfigFloat richLabelEditorButtonOutlineFadeOutTime = f(0.75F, 0F, 10F, "richLabelEditorButtonOutlineFadeOutTime", Comments.seconds, Comments.richLabelEditorButtonOutlineFadeOutTime, Comments.defaultZero);
-    public final ConfigInt richLabelEditorButtonOutlineIdleStateAlpha = i(0x69, 0, 255, "richLabelEditorButtonOutlineIdleStateAlpha", Comments.alpha, Comments.richLabelEditorButtonOutlineIdleStateAlpha, ConfigAnnotations.IntDisplay.HEX.asComment());
 
     public final ConfigGroup clipboardDisplaySourceGUI = group(1, "clipboardDisplaySourceGUI", "Clipboard Display Source GUI");
     public final ConfigBool deselectEmptyAttachedLabel = b(true, "deselectEmptyAttachedLabel", Comments.deselectEmptyAttachedLabel);
@@ -211,7 +210,6 @@ public class CIDLXClient extends CIDLXConfigBase {
 
         static String richLabelEditorButtonOutlineFadeInTime = "The fixed time for the Rich Label Editor button outline to fully fade in.";
         static String richLabelEditorButtonOutlineFadeOutTime = "The fixed time for the Rich Label Editor button outline to fade out back to idle state opacity.";
-        static String richLabelEditorButtonOutlineIdleStateAlpha = "The default opacity of the Rich Label Editor button outline when it's not hovered on.";
 
         static String deselectEmptyAttachedLabel = "Prevent the 'Copy the Attached Label' from being automatically selected if the Attached Label is empty.";
 

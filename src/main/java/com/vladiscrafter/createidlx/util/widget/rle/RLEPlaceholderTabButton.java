@@ -107,7 +107,7 @@ public class RLEPlaceholderTabButton extends AbstractSimiWidget {
             case 2 -> {
                 if (onMiddleClick != null && duplicatePlaceholderWithMiddleClick) onMiddleClick.run();
                 playSound.accept(duplicatePlaceholderWithMiddleClick
-                        ? SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.6F) : denyingSound);
+                        ? SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASEDRUM, 0.8F) : denyingSound);
             }
         }
         return true;

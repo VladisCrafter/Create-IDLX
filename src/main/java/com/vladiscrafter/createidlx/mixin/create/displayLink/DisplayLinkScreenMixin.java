@@ -8,7 +8,6 @@ import com.simibubi.create.content.redstone.displayLink.DisplayLinkScreen;
 import com.simibubi.create.foundation.gui.ModularGuiLine;
 import com.simibubi.create.foundation.gui.widget.Label;
 import com.simibubi.create.foundation.gui.widget.ScrollInput;
-import com.vladiscrafter.createidlx.CreateIDLX;
 import com.vladiscrafter.createidlx.util.bridge.DisplayLinkScreenMixinSubstitutionHolder;
 import com.vladiscrafter.createidlx.util.bridge.DisplayLinkVisualizationConfigHolder;
 import com.vladiscrafter.createidlx.util.gui.CreateIDLXGuiContext;
@@ -55,8 +54,8 @@ public abstract class DisplayLinkScreenMixin extends AbstractSimiScreen implemen
     }
 
     @Inject(method = "tick", at = @At("TAIL"))
-    private void createidlx$updateLabelingBoxOutlineAlpha(CallbackInfo ci) {
-        createidlx$substitute.updateRichLabelEditorButtonOutlineAlpha();
+    private void createidlx$updateLabelingBoxOutlineStage(CallbackInfo ci) {
+        createidlx$substitute.updateRichLabelEditorButtonOutlineStage();
     }
 
     @Inject(method = "initGathererOptions", at = @At("TAIL"))

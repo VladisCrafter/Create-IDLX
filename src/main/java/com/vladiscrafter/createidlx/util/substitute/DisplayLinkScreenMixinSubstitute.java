@@ -5,8 +5,6 @@ import com.simibubi.create.api.behaviour.display.DisplayTarget;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkContext;
 import com.simibubi.create.content.redstone.displayLink.source.SingleLineDisplaySource;
-import com.simibubi.create.content.redstone.nixieTube.NixieTubeBlockEntity;
-import com.simibubi.create.content.trains.display.FlapDisplayBlockEntity;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import com.simibubi.create.foundation.gui.ModularGuiLine;
 import com.simibubi.create.foundation.gui.widget.IconButton;
@@ -16,6 +14,7 @@ import com.simibubi.create.foundation.utility.CreateLang;
 import com.vladiscrafter.createidlx.CreateIDLX;
 import com.vladiscrafter.createidlx.config.CIDLXConfigs;
 import com.vladiscrafter.createidlx.content.displayLink.DisplayLinkRichLabelEditorScreen;
+import com.vladiscrafter.createidlx.foundation.gui.CreateIDLXGuiTextures;
 import com.vladiscrafter.createidlx.foundation.gui.CreateIDLXIcons;
 import com.vladiscrafter.createidlx.mixin.accessor.create.ModularGuiLineAccessor;
 import com.vladiscrafter.createidlx.mixin.accessor.create.SingleLineDisplaySourceAccessor;
@@ -28,7 +27,6 @@ import com.vladiscrafter.createidlx.util.widget.InBoundsSelectionScrollInput;
 import net.createmod.catnip.data.Pair;
 import net.createmod.catnip.gui.ScreenOpener;
 import net.createmod.catnip.gui.widget.AbstractSimiWidget;
-import net.createmod.catnip.theme.Color;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -38,15 +36,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.SignBlockEntity;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
-import static com.vladiscrafter.createidlx.util.gui.UIRenderHelperAdditions.*;
 import static com.vladiscrafter.createidlx.util.visualization.VisualizationSettingsSupportChecker.*;
 import static net.minecraft.client.gui.screens.Screen.hasShiftDown;
 
@@ -85,18 +78,17 @@ public class DisplayLinkScreenMixinSubstitute {
     final boolean isRichLabelEditorEnabled = CIDLXConfigs.client.enableRichLabelEditor.get();
     final float richLabelEditorButtonOutlineFadeInTime = CIDLXConfigs.client.richLabelEditorButtonOutlineFadeInTime.getF();
     final float richLabelEditorButtonOutlineFadeOutTime = CIDLXConfigs.client.richLabelEditorButtonOutlineFadeOutTime.getF();
-    final float richLabelEditorButtonOutlineIdleStateAlpha = (float) CIDLXConfigs.client.richLabelEditorButtonOutlineIdleStateAlpha.get() / 255;
 
     final boolean isDollarSignPlaceholderEnabled = CIDLXConfigs.server.enableDollarPlaceholder.get();
     final boolean isBracketsPlaceholderEnabled = CIDLXConfigs.server.enableBracketsPlaceholder.get();
 
-    private float richLabelEditorButtonOutlineAlpha;
+    private int richLabelEditorButtonOutlineStage;
 
     private final DisplayLinkScreenMixinSubstitutionHolder screen;
 
     public DisplayLinkScreenMixinSubstitute(DisplayLinkScreenMixinSubstitutionHolder screen) {
         this.screen = screen;
-        this.richLabelEditorButtonOutlineAlpha = richLabelEditorButtonOutlineIdleStateAlpha;
+        this.richLabelEditorButtonOutlineStage = 0;
     }
 
     public void pullVisualizationSettings() {
@@ -111,11 +103,11 @@ public class DisplayLinkScreenMixinSubstitute {
         visualizationSettingsInitialized = true;
     }
 
-    public void updateRichLabelEditorButtonOutlineAlpha() {
+    public void updateRichLabelEditorButtonOutlineStage() {
         if (richLabelEditorButton != null && richLabelEditorButton.isHovered())
-            richLabelEditorButtonOutlineAlpha = richLabelEditorButtonOutlineFadeInTime == 0 ? 1f : Math.clamp(richLabelEditorButtonOutlineAlpha += ((float) 1 / (richLabelEditorButtonOutlineFadeInTime * 20)), richLabelEditorButtonOutlineIdleStateAlpha, 1f);
+            richLabelEditorButtonOutlineStage = richLabelEditorButtonOutlineFadeInTime == 0 ? 11 : Math.clamp(richLabelEditorButtonOutlineStage += Math.round(12 / (richLabelEditorButtonOutlineFadeInTime * 20)), 0, 11);
         else
-            richLabelEditorButtonOutlineAlpha = richLabelEditorButtonOutlineFadeOutTime == 0 ? 0 : Math.clamp(richLabelEditorButtonOutlineAlpha -= ((float) 1 / (richLabelEditorButtonOutlineFadeOutTime * 20)), richLabelEditorButtonOutlineIdleStateAlpha, 1f);
+            richLabelEditorButtonOutlineStage = richLabelEditorButtonOutlineFadeOutTime == 0 ? 0 : Math.clamp(richLabelEditorButtonOutlineStage -= Math.round(12 / (richLabelEditorButtonOutlineFadeOutTime * 20)), 0, 11);
     }
 
     public void replaceSourceTypeSelector() {
@@ -194,6 +186,7 @@ public class DisplayLinkScreenMixinSubstitute {
             attachedLabelTextInitialized = true;
             ScreenOpener.open(new DisplayLinkRichLabelEditorScreen(attachedLabelText, (Screen) screen, this::setAttachedLabelText));
         });
+        richLabelEditorButton.setToolTip(translateLocal("rich_label_editor_button"));
 
         screen.createidlx$callAddRenderableWidget(richLabelEditorButton);
     }
@@ -339,21 +332,26 @@ public class DisplayLinkScreenMixinSubstitute {
         DisplayLinkContext context = new DisplayLinkContext(screen.createidlx$getBlockEntity().getLevel(), screen.createidlx$getBlockEntity());
         if (!isRichLabelEditorButtonVisible(context)) return;
 
-        /*graphics.drawString(Minecraft.getInstance().font, String.format("[%d; %d]", mouseX, mouseY), x + 58, y + 96, 0xFFFFFF, true);*/
         AllGuiTextures.DATA_AREA_SPEECH.render(graphics, x + 57, y + 46);
 
-        Color c = Color.WHITE.scaleAlpha(richLabelEditorButtonOutlineAlpha);
         int z = 1;
 
-        drawColored(graphics, x + 34, y + 44, z, c, AllGuiTextures.BRASS_FRAME_TL);
-        drawColored(graphics, x + 52, y + 44, z, c, AllGuiTextures.BRASS_FRAME_TR);
-        drawColored(graphics, x + 34, y + 62, z, c, AllGuiTextures.BRASS_FRAME_BL);
-        drawColored(graphics, x + 52, y + 62, z, c, AllGuiTextures.BRASS_FRAME_BR);
+        LinkedList<CreateIDLXGuiTextures> outlineStages = new LinkedList<>(List.of(
+                CreateIDLXGuiTextures.DL_RLE_BUTTON_OUTLINE_S0,
+                CreateIDLXGuiTextures.DL_RLE_BUTTON_OUTLINE_S1,
+                CreateIDLXGuiTextures.DL_RLE_BUTTON_OUTLINE_S2,
+                CreateIDLXGuiTextures.DL_RLE_BUTTON_OUTLINE_S3,
+                CreateIDLXGuiTextures.DL_RLE_BUTTON_OUTLINE_S4,
+                CreateIDLXGuiTextures.DL_RLE_BUTTON_OUTLINE_S5,
+                CreateIDLXGuiTextures.DL_RLE_BUTTON_OUTLINE_S6,
+                CreateIDLXGuiTextures.DL_RLE_BUTTON_OUTLINE_S7,
+                CreateIDLXGuiTextures.DL_RLE_BUTTON_OUTLINE_S8,
+                CreateIDLXGuiTextures.DL_RLE_BUTTON_OUTLINE_S9,
+                CreateIDLXGuiTextures.DL_RLE_BUTTON_OUTLINE_S10,
+                CreateIDLXGuiTextures.DL_RLE_BUTTON_OUTLINE_S11
+        ));
 
-        drawStretchedColored(graphics, x + 34, y + 48, z, 3, 14, c, AllGuiTextures.BRASS_FRAME_LEFT);
-        drawStretchedColored(graphics, x + 53, y + 48, z, 3, 14, c, AllGuiTextures.BRASS_FRAME_RIGHT);
-        drawCroppedColored(graphics, x + 38, y + 44, z, 14, 3, c, AllGuiTextures.BRASS_FRAME_TOP);
-        drawCroppedColored(graphics, x + 38, y + 63, z, 14, 3, c, AllGuiTextures.BRASS_FRAME_BOTTOM);
+        outlineStages.get(richLabelEditorButtonOutlineStage).render(graphics, x + 34, y + 44);
     }
 
     public void renderVisualizationSettingsTooltips() {

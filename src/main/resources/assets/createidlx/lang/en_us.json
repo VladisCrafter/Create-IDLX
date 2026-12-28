@@ -28,6 +28,8 @@
   "createidlx.gui.display_link.visualization_settings.mark_truncation_with_ellipsis": "Mark Truncation with Ellipsis",
   "createidlx.gui.display_link.visualization_settings.mark_truncation_with_ellipsis_tooltip": "In case of the displayed text not fitting\nonto the Board and getting truncated,\nits last visible character will be\nreplaced with ellipsis (…).",
 
+  "createidlx.gui.display_link.rich_label_editor_button": "Open the Rich Label Editor",
+
   "createidlx.gui.rich_label_editor.title": "Rich Label Editor",
   "createidlx.gui.rich_label_editor.tab_button_header": "#%s",
   "createidlx.gui.rich_label_editor.placeholder_config.type.plate": "Type",
@@ -187,7 +189,7 @@
 
   "createidlx.gui.generic.click_to_ponder": "Click to open the respective Ponder scene",
 
-  "createidlx.gui.binaryScrollInput.scrollOrClickToToggle": "Scroll or Left-Click to toggle",
+  "createidlx.gui.binaryScrollInput.scrollOrClickToToggle": "Scroll or Left-Click to Toggle",
   "createidlx.gui.binaryScrollInput.true": "✔",
   "createidlx.gui.binaryScrollInput.false": "❌",
 

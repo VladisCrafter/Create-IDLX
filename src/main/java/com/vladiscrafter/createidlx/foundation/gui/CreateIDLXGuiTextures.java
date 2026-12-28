@@ -10,6 +10,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
+import java.util.Set;
+
 public enum CreateIDLXGuiTextures implements ScreenElement, TextureSheetSegment {
 
     CLIPBOARD_DISPLAY_SOURCE_C("clipboard_display_source", 0, 0, 256, 122),
@@ -54,7 +56,20 @@ public enum CreateIDLXGuiTextures implements ScreenElement, TextureSheetSegment 
     RLE_PREVIEW_INPUT_FIELD_R("rich_label_editor", 386, 86, 1, 30, 512, 512),
     RLE_PREVIEW_INPUT_FIELD_RE("rich_label_editor", 389, 86, 3, 30, 512, 512),
     RLE_BOTTOM_TABS_COVER("rich_label_editor", 394, 86, 1, 24, 512, 512),
-    RLE_PREVIEW_OUTPUT_FIELD("rich_label_editor", 0, 298, 360, 36, 512, 512);
+    RLE_PREVIEW_OUTPUT_FIELD("rich_label_editor", 0, 298, 360, 36, 512, 512),
+
+    DL_RLE_BUTTON_OUTLINE_S0("rich_label_editor", 0, 336, 22, 22, 512, 512),
+    DL_RLE_BUTTON_OUTLINE_S1("rich_label_editor", 24, 336, 22, 22, 512, 512),
+    DL_RLE_BUTTON_OUTLINE_S2("rich_label_editor", 48, 336, 22, 22, 512, 512),
+    DL_RLE_BUTTON_OUTLINE_S3("rich_label_editor", 72, 336, 22, 22, 512, 512),
+    DL_RLE_BUTTON_OUTLINE_S4("rich_label_editor", 96, 336, 22, 22, 512, 512),
+    DL_RLE_BUTTON_OUTLINE_S5("rich_label_editor", 120, 336, 22, 22, 512, 512),
+    DL_RLE_BUTTON_OUTLINE_S6("rich_label_editor", 144, 336, 22, 22, 512, 512),
+    DL_RLE_BUTTON_OUTLINE_S7("rich_label_editor", 168, 336, 22, 22, 512, 512),
+    DL_RLE_BUTTON_OUTLINE_S8("rich_label_editor", 192, 336, 22, 22, 512, 512),
+    DL_RLE_BUTTON_OUTLINE_S9("rich_label_editor", 216, 336, 22, 22, 512, 512),
+    DL_RLE_BUTTON_OUTLINE_S10("rich_label_editor", 240, 336, 22, 22, 512, 512),
+    DL_RLE_BUTTON_OUTLINE_S11("rich_label_editor", 264, 336, 22, 22, 512, 512);
 
     public final ResourceLocation location;
     private final int width;
