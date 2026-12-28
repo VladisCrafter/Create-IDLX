@@ -4,7 +4,7 @@ import com.simibubi.create.api.behaviour.display.DisplayTarget;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import com.vladiscrafter.createidlx.CreateIDLX;
+import com.vladiscrafter.createidlx.config.CIDLXConfigs;
 import com.vladiscrafter.createidlx.content.displayLink.DisplayLinkBehaviour;
 import com.vladiscrafter.createidlx.util.bridge.DisplayLinkVisualizationConfigHolder;
 import com.vladiscrafter.createidlx.util.visualization.VisualizationSettingsSupportChecker;
@@ -46,6 +46,11 @@ public abstract class DisplayLinkBlockEntityMixin implements DisplayLinkVisualiz
     @Override
     public void createidlx$setVisualizationConfig(CompoundTag tag) {
         createidlx$visualizationConfig = (tag == null) ? new CompoundTag() : tag.copy();
+    }
+
+    @Inject(method = "tickSource", at = @At("HEAD"), cancellable = true)
+    private void createidlx$accountForUpdateSuppression(CallbackInfo ci) {
+        if (CIDLXConfigs.server.suppressPassiveDisplayLinkUpdates.get()) ci.cancel();
     }
 
     @SuppressWarnings("ConstantValue")

@@ -392,7 +392,6 @@ public class DisplayLinkScreenMixinSubstitute {
 
     @SuppressWarnings("DataFlowIssue")
     public CompoundTag getVisualizationData(CompoundTag visualizationConfig) {
-        CreateIDLX.log("getVisualizationData(" + visualizationConfig.toString() + ")");
         CompoundTag visualizationData = new CompoundTag();
 
         ClientLevel level = Minecraft.getInstance().level;
@@ -401,10 +400,6 @@ public class DisplayLinkScreenMixinSubstitute {
         if (be == null) return visualizationData;
         DisplayTarget target = DisplayTarget.get(be.getLevel(), be.getBlockPos());
         if (target == null) return visualizationData;
-        CreateIDLX.log("target supports any visualization: " + supportsVisualization(target));
-
-        CreateIDLX.log("supports center: " + supportsVisualization(VisualizationSetting.CENTER, target));
-        CreateIDLX.log("supports ellipsis: " + supportsVisualization(VisualizationSetting.ELLIPSIS, target));
 
         if (supportsVisualization(VisualizationSetting.CENTER, target)) visualizationData.putBoolean("CenterText",
                 visualizationSettingsInitialized ? centerText : visualizationConfig.contains("CenterText")
@@ -417,7 +412,6 @@ public class DisplayLinkScreenMixinSubstitute {
                     visualizationSettingsInitialized ? markTruncationWithEllipsis : visualizationConfig.contains("MarkTruncationWithEllipsis")
                             && visualizationConfig.getBoolean("MarkTruncationWithEllipsis"));
 
-        CreateIDLX.log("visualizationData = " + visualizationData.toString() + " | empty = " + visualizationData.isEmpty() + "\n\n");
         return visualizationData;
     }
 

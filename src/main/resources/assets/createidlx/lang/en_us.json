@@ -314,5 +314,12 @@
 
   "createidlx.ponder.shared.holder": "%s",
   "createidlx.ponder.shared.selector": "-> %s",
-  "createidlx.ponder.shared.consumption_label": "CONSUMPTION:"
+  "createidlx.ponder.shared.consumption_label": "CONSUMPTION:",
+
+  "command.createidlx.displaylinks.passiveupdates.suppress.success": "Suppressed passive Display Link updates",
+  "command.createidlx.displaylinks.passiveupdates.suppress.failure": "Nothing changed as passive Display Link updates are already suppressed",
+  "command.createidlx.displaylinks.passiveupdates.reactivate.success": "Reactivated passive Display Link updates",
+  "command.createidlx.displaylinks.passiveupdates.reactivate.failure": "Nothing changed as passive Display Link updates are already active",
+  "command.createidlx.displaylinks.passiveupdates.query.suppressed.success": "Display Link updates are currently suppressed",
+  "command.createidlx.displaylinks.passiveupdates.query.active.success": "Display Link updates are currently active"
 }

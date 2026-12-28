@@ -25,6 +25,9 @@ public class CIDLXServer extends CIDLXConfigBase {
     public final ConfigBool enhanceNixieTubeDisplaySource = b(true, "enhanceNixieTubeDisplaySource", Comments.enhanceNixieTubeDisplaySource);
     public final ConfigBool addColorCopyingToNixieTubeDisplaySource = b(true, "addColorCopyingToNixieTubeDisplaySource", Comments.addColorCopyingToNixieTubeDisplaySource);
 
+    public final ConfigGroup debuggingOptions = group(1, "debuggingOptions", "Debugging Options");
+    public final ConfigBool suppressPassiveDisplayLinkUpdates = b(false, "suppressPassiveDisplayLinkUpdates", Comments.suppressPassiveDisplayLinkUpdates);
+
     @Override public String getName() { return "server"; }
 
     private static class Comments {
@@ -44,5 +47,7 @@ public class CIDLXServer extends CIDLXConfigBase {
         static String enhanceTrainStatusDisplaySource = "Add Attached Label functionality to the Train Status display source from Create.";
         static String enhanceNixieTubeDisplaySource = "Add Attached Label functionality irregardless of the Target Display type to the Nixie Tube display source from Create.";
         static String addColorCopyingToNixieTubeDisplaySource = "Add 'Copy Over the Text Color' option to the Nixie Tube display source from Create. Only supports Mechanical Board as the Display Target.";
+
+        static String suppressPassiveDisplayLinkUpdates = "Prevent all Display Links in the world from updating (refreshing) passively. If enabled, a Display Link update can only be triggered with redstone or by opening its GUI.";
     }
 }
