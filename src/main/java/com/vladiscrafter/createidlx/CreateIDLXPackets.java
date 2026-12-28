@@ -50,7 +50,8 @@ public final class CreateIDLXPackets {
 
             if (!packet.paste()) {
                 CompoundTag copied = new CompoundTag();
-                if (!behaviour.copyToClipboard(copied, packet.includeLabel(), packet.includeConfig(), packet.includeTarget())) return;
+                if (!behaviour.copyToClipboard(copied, packet.includeLabel(),
+                        packet.includeConfig(), packet.includeTarget(), packet.includeVisualization())) return;
 
                 clipboardContent = clipboardContent.setType(ClipboardType.WRITTEN);
                 clipboardContent = clipboardContent.setCopiedValues(copied);
@@ -62,7 +63,8 @@ public final class CreateIDLXPackets {
             if (copiedValues == null) return;
 
             behaviour.applyFromClipboard(
-                    copiedValues.getCompound("DisplaySource"), packet.includeLabel(), packet.includeConfig(), packet.includeTarget());
+                    copiedValues.getCompound("DisplaySource"), packet.includeLabel(),
+                    packet.includeConfig(), packet.includeTarget(), packet.includeVisualization());
         });
     }
 }

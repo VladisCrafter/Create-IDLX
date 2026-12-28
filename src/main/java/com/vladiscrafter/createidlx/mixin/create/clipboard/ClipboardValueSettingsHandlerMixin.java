@@ -46,7 +46,7 @@ public abstract class ClipboardValueSettingsHandlerMixin {
                     .copiedValues()
                     .orElse(null);
 
-            ScreenOpener.open(new ClipboardDisplaySourceScreen(displayLink, paste, snapshot, event.getFace()));
+            ScreenOpener.open(new ClipboardDisplaySourceScreen(displayLink, paste, snapshot));
         }
 
         if (event instanceof ICancellableEvent cancellable) {

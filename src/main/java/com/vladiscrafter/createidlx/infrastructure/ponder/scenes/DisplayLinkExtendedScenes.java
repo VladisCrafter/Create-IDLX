@@ -695,7 +695,7 @@ public class DisplayLinkExtendedScenes {
         scene.idle(20);
 
         scene.overlay().showText(70)
-                .text("and the Target Display Position")
+                .text("and the Target Display Reference")
                 .colored(PonderPalette.MEDIUM)
                 .independent(106)
                 .placeNearTarget();
@@ -1110,7 +1110,7 @@ public class DisplayLinkExtendedScenes {
         scene.idle(40);
 
         scene.overlay().showText(120)
-                .text("The Target Display Position is the dimension, coordinates and the target line of the block the Display Link sends information to")
+                .text("The Target Display Reference is the name, dimension, coordinates and the target line of the block the Display Link sends information to")
                 .attachKeyFrame()
                 .independent()
                 .placeNearTarget();

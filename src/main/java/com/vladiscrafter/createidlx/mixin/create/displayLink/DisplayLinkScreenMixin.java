@@ -8,6 +8,7 @@ import com.simibubi.create.content.redstone.displayLink.DisplayLinkScreen;
 import com.simibubi.create.foundation.gui.ModularGuiLine;
 import com.simibubi.create.foundation.gui.widget.Label;
 import com.simibubi.create.foundation.gui.widget.ScrollInput;
+import com.vladiscrafter.createidlx.CreateIDLX;
 import com.vladiscrafter.createidlx.util.bridge.DisplayLinkScreenMixinSubstitutionHolder;
 import com.vladiscrafter.createidlx.util.bridge.DisplayLinkVisualizationConfigHolder;
 import com.vladiscrafter.createidlx.util.gui.CreateIDLXGuiContext;
@@ -97,7 +98,8 @@ public abstract class DisplayLinkScreenMixin extends AbstractSimiScreen implemen
     private void createidlx$writeVisualizationConfig(CallbackInfo ci, @Local(name = "sourceData") CompoundTag sourceData) {
         CompoundTag createidlx$visualizationConfig = ((DisplayLinkVisualizationConfigHolder) blockEntity).createidlx$getVisualizationConfig();
         CompoundTag visualizationData = createidlx$substitute.getVisualizationData(createidlx$visualizationConfig);
-        sourceData.put("Visualization", visualizationData);
+        if (!visualizationData.isEmpty()) sourceData.put("Visualization", visualizationData);
+        else ((DisplayLinkVisualizationConfigHolder) blockEntity).createidlx$setVisualizationConfig(null);
     }
 
     @Override

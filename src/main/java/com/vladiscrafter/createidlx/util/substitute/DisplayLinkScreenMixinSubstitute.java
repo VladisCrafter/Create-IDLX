@@ -1,6 +1,7 @@
 package com.vladiscrafter.createidlx.util.substitute;
 
 import com.simibubi.create.api.behaviour.display.DisplaySource;
+import com.simibubi.create.api.behaviour.display.DisplayTarget;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkContext;
 import com.simibubi.create.content.redstone.displayLink.source.SingleLineDisplaySource;
@@ -33,9 +34,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 
@@ -44,6 +47,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static com.vladiscrafter.createidlx.util.gui.UIRenderHelperAdditions.*;
+import static com.vladiscrafter.createidlx.util.visualization.VisualizationSettingsSupportChecker.*;
 import static net.minecraft.client.gui.screens.Screen.hasShiftDown;
 
 public class DisplayLinkScreenMixinSubstitute {
@@ -67,8 +71,6 @@ public class DisplayLinkScreenMixinSubstitute {
     private IconButton markTruncationWithEllipsisButton;
 
     private final List<AbstractWidget> visualizationSettingWidgets = new ArrayList<>();
-
-    private final List<Class<? extends BlockEntity>> visualizationSettingsSupporters = List.of(FlapDisplayBlockEntity.class, NixieTubeBlockEntity.class);
 
     private final Component optionEnabled = CreateLang.translateDirect("gui.schematicannon.optionEnabled");
     private final Component optionDisabled = CreateLang.translateDirect("gui.schematicannon.optionDisabled");
@@ -226,38 +228,37 @@ public class DisplayLinkScreenMixinSubstitute {
         int y = screen.createidlx$getGuiTop();
 
         if (i < 0 || i >= screen.createidlx$getSources().size()) return;
-        DisplaySource source = screen.createidlx$getSources().get(i);
 
         BlockEntity target = Minecraft.getInstance().level.getBlockEntity(screen.createidlx$getBlockEntity().getTargetPosition());
 
         pullVisualizationSettings();
 
-        if (!(supportsVisualizationSettings(target))) {
+        if (!(supportsVisualization(target))) {
             visualizationSettingsVisible = false;
-            initVisualizationSettings();
+            initVisualizationSettings(target);
             return;
         }
 
         showVisualizationSettingsButton = new IconButton(x + 6, y + background.getHeight() - 24, CreateIDLXIcons.I_VISUALIZATION_SETTINGS);
         showVisualizationSettingsButton.withCallback(() -> {
             visualizationSettingsVisible ^= true;
-            initVisualizationSettings();
+            initVisualizationSettings(target);
         });
         showVisualizationSettingsButton.setToolTip(translateLocal("visualization_settings.show_visualization_settings"));
         if (areVisualizationSettingsButtonsEnabled) {
             screen.createidlx$callAddRenderableWidget(showVisualizationSettingsButton);
 
-            if (visualizationSettingsVisible) initVisualizationSettings();
+            if (visualizationSettingsVisible) initVisualizationSettings(target);
             else if (areVisualizationSettingsButtonsAlwaysShown) {
                 visualizationSettingsVisible = true;
-                initVisualizationSettings();
+                initVisualizationSettings(target);
             }
         }
 
         screen.createidlx$callTick();
     }
 
-    private void initVisualizationSettings() {
+    private void initVisualizationSettings(BlockEntity target) {
         screen.createidlx$callRemoveWidgets(visualizationSettingWidgets);
         visualizationSettingWidgets.clear();
 
@@ -267,36 +268,42 @@ public class DisplayLinkScreenMixinSubstitute {
         int x = screen.createidlx$getGuiLeft() + 36;
         int y = screen.createidlx$getGuiTop() + background.getHeight() - 24;
 
-        centerTextButton = new IconButton(x, y, CreateIDLXIcons.I_CENTER_TEXT);
-        centerTextButton.green = centerText;
-        centerTextButton.withCallback(() -> {
-            centerTextButton.green ^= true;
-            centerText = centerTextButton.green;
-        });
-        centerTextButton.setToolTip(translateLocal("visualization_settings.center_text"));
-        Collections.addAll(visualizationSettingWidgets, centerTextButton);
-        x += 26;
+        if (supportsVisualization(VisualizationSetting.CENTER, target)) {
+            centerTextButton = new IconButton(x, y, CreateIDLXIcons.I_CENTER_TEXT);
+            centerTextButton.green = centerText;
+            centerTextButton.withCallback(() -> {
+                centerTextButton.green ^= true;
+                centerText = centerTextButton.green;
+            });
+            centerTextButton.setToolTip(translateLocal("visualization_settings.center_text"));
+            Collections.addAll(visualizationSettingWidgets, centerTextButton);
+            x += 26;
+        }
 
-        /*cutOutSectionGapsButton = new IconButton(x, y, CreateIDLXIcons.I_CUT_OUT_SECTION_GAPS);
-        cutOutSectionGapsButton.green = cutOutSectionGaps;
-        cutOutSectionGapsButton.withCallback(() -> {
-            cutOutSectionGapsButton.green ^= true;
-        });
-        cutOutSectionGapsButton.setToolTip(translateLocal("visualization_settings.cut_out_section_gaps"));
-        Collections.addAll(visualizationSettingWidgets, cutOutSectionGapsButton);
-        x += 26;*/
+        /*if (supportsVisualization(VisualizationSetting.CUTOUT, target)) {
+            cutOutSectionGapsButton = new IconButton(x, y, CreateIDLXIcons.I_CUT_OUT_SECTION_GAPS);
+            cutOutSectionGapsButton.green = cutOutSectionGaps;
+            cutOutSectionGapsButton.withCallback(() -> {
+                cutOutSectionGapsButton.green ^= true;
+            });
+            cutOutSectionGapsButton.setToolTip(translateLocal("visualization_settings.cut_out_section_gaps"));
+            Collections.addAll(visualizationSettingWidgets, cutOutSectionGapsButton);
+            x += 26;
+        }*/
 
-        markTruncationWithEllipsisButton = new IconButton(x, y, CreateIDLXIcons.I_MARK_TRUNCATION_WITH_ELLIPSIS);
-        markTruncationWithEllipsisButton.green = markTruncationWithEllipsis;
-        markTruncationWithEllipsisButton.withCallback(() -> {
-            markTruncationWithEllipsisButton.green ^= true;
-            markTruncationWithEllipsis = markTruncationWithEllipsisButton.green;
-        });
-        markTruncationWithEllipsisButton.setToolTip(translateLocal("visualization_settings.mark_truncation_with_ellipsis"));
-        Collections.addAll(visualizationSettingWidgets, markTruncationWithEllipsisButton);
+        if (supportsVisualization(VisualizationSetting.ELLIPSIS, target)) {
+            markTruncationWithEllipsisButton = new IconButton(x, y, CreateIDLXIcons.I_MARK_TRUNCATION_WITH_ELLIPSIS);
+            markTruncationWithEllipsisButton.green = markTruncationWithEllipsis;
+            markTruncationWithEllipsisButton.withCallback(() -> {
+                markTruncationWithEllipsisButton.green ^= true;
+                markTruncationWithEllipsis = markTruncationWithEllipsisButton.green;
+            });
+            markTruncationWithEllipsisButton.setToolTip(translateLocal("visualization_settings.mark_truncation_with_ellipsis"));
+            Collections.addAll(visualizationSettingWidgets, markTruncationWithEllipsisButton);
 
-        screen.createidlx$callAddRenderableWidgets(visualizationSettingWidgets);
-        visualizationSettingsInitialized = true;
+            screen.createidlx$callAddRenderableWidgets(visualizationSettingWidgets);
+            visualizationSettingsInitialized = true;
+        }
     }
 
     public void cacheLabelingTextBox() {
@@ -375,7 +382,7 @@ public class DisplayLinkScreenMixinSubstitute {
 
     @SuppressWarnings("DataFlowIssue")
     private void fillVisualizationSettingTooltip(IconButton button, String key) {
-        if (!button.isHovered()) return;
+        if (button == null || !button.isHovered()) return;
 
         List<Component> tip = button.getToolTip();
         tip.add((button.green ? optionEnabled : optionDisabled).plainCopy()
@@ -383,17 +390,34 @@ public class DisplayLinkScreenMixinSubstitute {
         tip.addAll(CreateIDLX.translateMultiline("gui.display_link.visualization_settings." + key, ChatFormatting.GRAY.getColor()));
     }
 
+    @SuppressWarnings("DataFlowIssue")
     public CompoundTag getVisualizationData(CompoundTag visualizationConfig) {
+        CreateIDLX.log("getVisualizationData(" + visualizationConfig.toString() + ")");
         CompoundTag visualizationData = new CompoundTag();
 
-        visualizationData.putBoolean("CenterText",
-                visualizationSettingsInitialized ? centerText : visualizationConfig.getBoolean("CenterText"));
-        /*visualizationData.putBoolean("CutOutSectionGaps",
-                (cutOutSectionGapsButton != null)
-                ? cutOutSectionGapsButton.green : visualizationConfig.getBoolean("CutOutSectionGaps"));*/
-        visualizationData.putBoolean("MarkTruncationWithEllipsis",
-                visualizationSettingsInitialized ? markTruncationWithEllipsis : visualizationConfig.getBoolean("MarkTruncationWithEllipsis"));
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return visualizationData;
+        BlockEntity be = Minecraft.getInstance().level.getBlockEntity(screen.createidlx$getBlockEntity().getTargetPosition());
+        if (be == null) return visualizationData;
+        DisplayTarget target = DisplayTarget.get(be.getLevel(), be.getBlockPos());
+        if (target == null) return visualizationData;
+        CreateIDLX.log("target supports any visualization: " + supportsVisualization(target));
 
+        CreateIDLX.log("supports center: " + supportsVisualization(VisualizationSetting.CENTER, target));
+        CreateIDLX.log("supports ellipsis: " + supportsVisualization(VisualizationSetting.ELLIPSIS, target));
+
+        if (supportsVisualization(VisualizationSetting.CENTER, target)) visualizationData.putBoolean("CenterText",
+                visualizationSettingsInitialized ? centerText : visualizationConfig.contains("CenterText")
+                        && visualizationConfig.getBoolean("CenterText"));
+    /*if (supportsVisualization(VisualizationSetting.CUTOUT, target)) visualizationData.putBoolean("CutOutSectionGaps",
+            visualizationSettingsInitialized ? cutOutSectionGapsButton.green : visualizationConfig.contains("CutOutSectionGaps")
+                    && visualizationConfig.getBoolean("CutOutSectionGaps");*/
+        if (supportsVisualization(VisualizationSetting.ELLIPSIS, target))
+            visualizationData.putBoolean("MarkTruncationWithEllipsis",
+                    visualizationSettingsInitialized ? markTruncationWithEllipsis : visualizationConfig.contains("MarkTruncationWithEllipsis")
+                            && visualizationConfig.getBoolean("MarkTruncationWithEllipsis"));
+
+        CreateIDLX.log("visualizationData = " + visualizationData.toString() + " | empty = " + visualizationData.isEmpty() + "\n\n");
         return visualizationData;
     }
 
@@ -404,10 +428,6 @@ public class DisplayLinkScreenMixinSubstitute {
     private boolean allowsLabeling(DisplayLinkContext context) {
         DisplaySource source = context.blockEntity().activeSource;
         return source instanceof SingleLineDisplaySource && ((SingleLineDisplaySourceAccessor) source).createidlx$callAllowsLabeling(context);
-    }
-
-    private boolean supportsVisualizationSettings(BlockEntity target) {
-        return visualizationSettingsSupporters.stream().anyMatch(c -> c.isInstance(target));
     }
 
     private MutableComponent translateLocal(String key, Object... args) {

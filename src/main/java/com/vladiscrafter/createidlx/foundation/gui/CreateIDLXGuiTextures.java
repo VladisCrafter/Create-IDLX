@@ -12,8 +12,8 @@ import net.neoforged.api.distmarker.OnlyIn;
 
 public enum CreateIDLXGuiTextures implements ScreenElement, TextureSheetSegment {
 
-    CLIPBOARD_DISPLAY_SOURCE_COPYING("clipboard_display_source", 0, 0, 235, 122),
-    CLIPBOARD_DISPLAY_SOURCE_PASTING("clipboard_display_source", 0, 134, 235, 122),
+    CLIPBOARD_DISPLAY_SOURCE_C("clipboard_display_source", 0, 0, 256, 122),
+    CLIPBOARD_DISPLAY_SOURCE_P("clipboard_display_source", 0, 134, 256, 122),
 
     RICH_LABEL_EDITOR("rich_label_editor", 0, 0, 360, 240, 512, 512),
     RLE_FIELD("rich_label_editor", 0, 242, 360, 36, 512, 512),

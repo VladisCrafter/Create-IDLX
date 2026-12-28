@@ -41,7 +41,8 @@ public class CreateIDLXIcons implements ScreenElement {
             clipboardIcon = I_CLIPBOARD,
             labelIcon = AllIcons.I_PASSIVE,
             configIcon = AllIcons.I_VIEW_SCHEDULE,
-            targetIcon = AllIcons.I_TOOL_DEPLOY;
+            targetIcon = AllIcons.I_TOOL_DEPLOY,
+            visualizationIcon = I_VISUALIZATION_SETTINGS;
 
     public CreateIDLXIcons(int x, int y) {
         iconX = x * 16;
