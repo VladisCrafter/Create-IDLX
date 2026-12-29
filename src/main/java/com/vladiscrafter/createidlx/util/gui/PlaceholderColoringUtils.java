@@ -8,20 +8,24 @@ import com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelProcessingUt
 
 public class PlaceholderColoringUtils {
     public static int getHighlightColor(AttachedLabelPart.Placeholder placeholder) {
+        getHighlightColor(placeholder.type(), placeholder.isEscaped());
+    }
+    
+    public static int getHighlightColor(AttachedLabelPart.PlaceholderType placeholderType, boolean escaped) {
         CIDLXClient cfg = CIDLXConfigs.client;
 
         int alpha = cfg.placeholdersColorsAlpha.get() << 24;
         int invisible = 0x00FFFFFF;
         if (!cfg.colorPlaceholders.get()) return invisible;
 
-        if (placeholder.isType(PlaceholderType.INVALID))
+        if (placeholderType == PlaceholderType.INVALID)
             return cfg.colorInvalidPlaceholders.get() ? cfg.invalidPlaceholderColor.get() | alpha : invisible;
-        if (!AttachedLabelProcessingUtils.isEnabled(placeholder.type()))
+        if (!AttachedLabelProcessingUtils.isEnabled(placeholderType))
             return cfg.colorDisabledPlaceholders.get() ? cfg.disabledPlaceholderColor.get() | alpha : invisible;
-        if (placeholder.isEscaped())
+        if (escaped)
             return cfg.colorEscapedPlaceholders.get() ? cfg.escapedPlaceholderColor.get() | alpha : invisible;
 
-        return switch (placeholder.type()) {
+        return switch (placeholderType) {
             case DOLLAR -> cfg.colorDollarPlaceholders.get()
                     ? cfg.dollarPlaceholderColor.get() | alpha : invisible;
             case BRACKETS -> cfg.colorBracketsPlaceholders.get()

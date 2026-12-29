@@ -70,7 +70,7 @@ public class AttachedLabelProcessingUtils {
 
         MutableComponent result = CommonComponents.EMPTY.copy();
         breakDownAndAssembleLabel(label, rawInfo, (part, i) -> {
-            int color = highlight && part instanceof ProcessedInfoPart pip ? pip.getColor() : 0xFFFFFF;
+            int color = highlight && part instanceof ProcessedInfoPart pip ? PlaceholderColoringUtils.getColor(pip.getFormerType(), false) : 0xFFFFFF;
             boolean underlinable = part instanceof ProcessedInfoPart || (part instanceof PlainPart pip && pip.isFormerlyPlaceholder());
             boolean underline = everUnderline && underlinable && i == spi;
             result.append(Component.literal(part.getString()).withStyle(underline ? ChatFormatting.UNDERLINE : ChatFormatting.RESET).withColor(color));
@@ -524,7 +524,7 @@ public class AttachedLabelProcessingUtils {
 
             if (placeholder.isPrimitive()) {
                 trimmedInfoParts.add(new ProcessedInfoPart(
-                        rev ? new StringBuilder(rawInfo).reverse().toString() : rawInfo, PlaceholderColoringUtils.getHighlightColor(placeholder)));
+                        rev ? new StringBuilder(rawInfo).reverse().toString() : rawInfo, placeholder.type()));
                 continue;
             }
 
@@ -546,7 +546,7 @@ public class AttachedLabelProcessingUtils {
                     .concat(rightGroupOperation == PRESERVE ? rightSub : "");
             if (rev) infoPart = new StringBuilder(infoPart).reverse().toString();
 
-            trimmedInfoParts.add(new ProcessedInfoPart(infoPart, PlaceholderColoringUtils.getHighlightColor(placeholder)));
+            trimmedInfoParts.add(new ProcessedInfoPart(infoPart, placeholder.type()));
         }
 
         return trimmedInfoParts;
