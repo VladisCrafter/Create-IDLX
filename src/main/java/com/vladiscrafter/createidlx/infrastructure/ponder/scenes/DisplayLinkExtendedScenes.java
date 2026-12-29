@@ -237,7 +237,7 @@ public class DisplayLinkExtendedScenes {
         scene.overlay().showControls(util.vector().centerOf(linkPos), Pointing.LEFT, 100).showing(CreateIDLXIcons.placeholdersIcon);
         scene.idle(10);
         scene.overlay().showText(100)
-                .text("Hover over the Placeholders Usage Guide button in the Interface to see a tooltip briefly retelling all the above")
+                .text("Use the Rich Label Editor, opened by a dedicated button, for in-depth customization of per-placeholder output")
                 .colored(PonderPalette.BLUE)
                 .attachKeyFrame()
                 .independent()

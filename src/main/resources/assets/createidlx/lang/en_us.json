@@ -278,7 +278,7 @@
   "createidlx.ponder.attached_label.text_10": "TOTAL PRICE: \\${}/STACK",
   "createidlx.ponder.attached_label.text_11": "As long as there are no unescaped placeholders present in the label altogether, default concatenation by a space will be applied",
   "createidlx.ponder.attached_label.text_12": "\\$ \\{} \\$ \\{} \\$ \\{}",
-  "createidlx.ponder.attached_label.text_13": "Hover over the Placeholders Usage Guide button in the Interface to see a tooltip briefly retelling all the above",
+  "createidlx.ponder.attached_label.text_13": "Use the Rich Label Editor, opened by a dedicated button, for in-depth customization of per-placeholder output",
 
   "createidlx.ponder.clipboard_copying.header": "Duplicating Display Link Properties using a Clipboard",
   "createidlx.ponder.clipboard_copying.text_1": "Setting up multiple Display Links with identical settings can be time-consuming",
