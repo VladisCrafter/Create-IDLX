@@ -70,7 +70,7 @@ public class AttachedLabelProcessingUtils {
 
         MutableComponent result = CommonComponents.EMPTY.copy();
         breakDownAndAssembleLabel(label, rawInfo, (part, i) -> {
-            int color = highlight && part instanceof ProcessedInfoPart pip ? PlaceholderColoringUtils.getColor(pip.getFormerType(), false) : 0xFFFFFF;
+            int color = highlight && part instanceof ProcessedInfoPart pip ? PlaceholderColoringUtils.getHighlightColor(pip.getFormerType(), false) : 0xFFFFFF;
             boolean underlinable = part instanceof ProcessedInfoPart || (part instanceof PlainPart pip && pip.isFormerlyPlaceholder());
             boolean underline = everUnderline && underlinable && i == spi;
             result.append(Component.literal(part.getString()).withStyle(underline ? ChatFormatting.UNDERLINE : ChatFormatting.RESET).withColor(color));
