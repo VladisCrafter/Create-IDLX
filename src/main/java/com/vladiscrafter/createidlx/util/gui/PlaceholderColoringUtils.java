@@ -8,7 +8,7 @@ import com.vladiscrafter.createidlx.util.attachedLabel.AttachedLabelProcessingUt
 
 public class PlaceholderColoringUtils {
     public static int getHighlightColor(AttachedLabelPart.Placeholder placeholder) {
-        getHighlightColor(placeholder.type(), placeholder.isEscaped());
+        return getHighlightColor(placeholder.type(), placeholder.isEscaped());
     }
     
     public static int getHighlightColor(AttachedLabelPart.PlaceholderType placeholderType, boolean escaped) {
