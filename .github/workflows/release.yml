@@ -30,16 +30,6 @@ jobs:
 
       - name: Get versions
         id: version
-        env: &metadata
-          name: 'Create: IDLX ${{ steps.version.outputs.mod_version }} for Minecraft ${{ steps.version.outputs.mc_version }} & Create ${{ steps.version.outputs.create_version }}+'
-          version: 'mc${{ steps.version.outputs.mc_version }}-${{ steps.version.outputs.mod_version }}'
-          version-type: release
-          environment: client | server
-          changelog-file: RELEASE_NOTES.md
-          files: build/libs/*.jar
-          loaders: ${{ steps.version.outputs.loader }}
-          game-versions: ${{ steps.version.outputs.mc_version }}
-          java: ${{ steps.version.outputs.java_version }}
         run: |
              echo "mod_version=$(sed -n 's/^mod_version[[:space:]]*=[[:space:]]*//p' gradle.properties)" >> $GITHUB_OUTPUT
              echo "create_version=$(sed -n 's/^min_create_version[[:space:]]*=[[:space:]]*//p' gradle.properties)" >> $GITHUB_OUTPUT
@@ -68,7 +58,15 @@ jobs:
           modrinth-id: n0AbAYWj
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
 
-          <<: *metadata
+          name: 'Create: IDLX ${{ steps.version.outputs.mod_version }} for Minecraft ${{ steps.version.outputs.mc_version }} & Create ${{ steps.version.outputs.create_version }}+'
+          version: 'mc${{ steps.version.outputs.mc_version }}-${{ steps.version.outputs.mod_version }}'
+          version-type: release
+          environment: client | server
+          changelog-file: RELEASE_NOTES.md
+          files: build/libs/*.jar
+          loaders: ${{ steps.version.outputs.loader }}
+          game-versions: ${{ steps.version.outputs.mc_version }}
+          java: ${{ steps.version.outputs.java_version }}
 
       - name: Upload to CurseForge
         if: ${{ inputs.curseforge }}
@@ -77,7 +75,15 @@ jobs:
           curseforge-id: 1456715
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
 
-          <<: *metadata
+          name: 'Create: IDLX ${{ steps.version.outputs.mod_version }} for Minecraft ${{ steps.version.outputs.mc_version }} & Create ${{ steps.version.outputs.create_version }}+'
+          version: 'mc${{ steps.version.outputs.mc_version }}-${{ steps.version.outputs.mod_version }}'
+          version-type: release
+          environment: client | server
+          changelog-file: RELEASE_NOTES.md
+          files: build/libs/*.jar
+          loaders: ${{ steps.version.outputs.loader }}
+          game-versions: ${{ steps.version.outputs.mc_version }}
+          java: ${{ steps.version.outputs.java_version }}
     
       - name: Upload to GH Releases
         if: ${{ inputs.gh-releases }}
@@ -86,4 +92,12 @@ jobs:
           github-token: ${{ github.token }}
           github-tag: 'mc${{ steps.version.outputs.mc_version }}-${{ steps.version.outputs.mod_version }}'
           
-          <<: *metadata
+          name: 'Create: IDLX ${{ steps.version.outputs.mod_version }} for Minecraft ${{ steps.version.outputs.mc_version }} & Create ${{ steps.version.outputs.create_version }}+'
+          version: 'mc${{ steps.version.outputs.mc_version }}-${{ steps.version.outputs.mod_version }}'
+          version-type: release
+          environment: client | server
+          changelog-file: RELEASE_NOTES.md
+          files: build/libs/*.jar
+          loaders: ${{ steps.version.outputs.loader }}
+          game-versions: ${{ steps.version.outputs.mc_version }}
+          java: ${{ steps.version.outputs.java_version }}
