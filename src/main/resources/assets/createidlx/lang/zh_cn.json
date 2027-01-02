@@ -102,7 +102,7 @@
   "createidlx.gui.rich_label_editor.placeholder_config.flags.escaped.tooltip_2_keyword": "<目标数据字符串>",
   "createidlx.gui.rich_label_editor.placeholder_config.flags.reversed": "被颠倒",
   "createidlx.gui.rich_label_editor.placeholder_config.flags.reversed.tooltip_header": "颠倒",
-  "createidlx.gui.rich_label_editor.placeholder_config.flags.reversed.tooltip_1": "\n操作前将目标数据字符串颠倒。\n",
+  "createidlx.gui.rich_label_editor.placeholder_config.flags.reversed.tooltip_1": "\n操作后将目标数据字符串颠倒。\n",
   "createidlx.gui.rich_label_editor.placeholder_config.flags.reversed.tooltip_2_keyword": "逆符「天地有用」",
   "createidlx.gui.rich_label_editor.placeholder_config.flags.bifurcatable": "可重复引用",
   "createidlx.gui.rich_label_editor.placeholder_config.flags.bifurcatable.tooltip_header": "重复引用",
