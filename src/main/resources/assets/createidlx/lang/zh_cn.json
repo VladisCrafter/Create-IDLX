@@ -106,7 +106,7 @@
   "createidlx.gui.rich_label_editor.placeholder_config.flags.reversed.tooltip_2_keyword": "逆符「天地有用」",
   "createidlx.gui.rich_label_editor.placeholder_config.flags.bifurcatable": "可重复引用",
   "createidlx.gui.rich_label_editor.placeholder_config.flags.bifurcatable.tooltip_header": "重复引用",
-  "createidlx.gui.rich_label_editor.placeholder_config.flags.bifurcatable.tooltip_1": "\n当部分字符同时被分割给左侧和右侧时：\n若未启用则将它们分别强制分划给其中一侧再执行操作；\n启用后自动将重叠部分复制一份来使得两侧都具有这一部分，\n随后再进行对应的操作\n",
+  "createidlx.gui.rich_label_editor.placeholder_config.flags.bifurcatable.tooltip_1": "\n当部分字符同时被分割给左侧和右侧时：\n若未启用则将它们分别强制分划给左侧再执行操作；\n启用后自动将重叠部分复制一份来使得两侧都具有这一部分，\n随后再进行对应的操作\n",
   "createidlx.gui.rich_label_editor.placeholder_config.flags.bifurcatable.tooltip_2_keyword": "河童「延展手臂」",
   "createidlx.gui.rich_label_editor.placeholder_config.flags.bifurcatable.tooltip_2_placeholder": "}5$6{",
   "createidlx.gui.rich_label_editor.preview.input_hint": "数据字符串输入框",
