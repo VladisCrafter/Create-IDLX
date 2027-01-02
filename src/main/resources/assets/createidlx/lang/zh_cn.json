@@ -39,7 +39,7 @@
   "createidlx.gui.rich_label_editor.placeholder_config.type.tooltip_1": "\n书写格式输出符操作代码的风格类型\n",
   "createidlx.gui.rich_label_editor.placeholder_config.type.tooltip_2": "%1$s：简洁而不过分影响美观性的形式；\n%2$s：严格且明确展示分割方式的形式\n",
   "createidlx.gui.rich_label_editor.placeholder_config.type.tooltip_2_s": "标准型",
-  "createidlx.gui.rich_label_editor.placeholder_config.type.tooltip_2_a": "强制型",
+  "createidlx.gui.rich_label_editor.placeholder_config.type.tooltip_2_a": "限制型",
   "createidlx.gui.rich_label_editor.placeholder_config.type.tooltip_3": "%s %s %s",
   "createidlx.gui.rich_label_editor.placeholder_config.type.tooltip_4": "\n两种风格类型可以相互转换，\n且转换不会影响输出的结果。",
   "createidlx.gui.rich_label_editor.placeholder_config.capture_groups.plate": "字符串分割成组",
