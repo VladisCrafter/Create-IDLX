@@ -4,6 +4,8 @@ import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BehaviourType;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.vladiscrafter.createidlx.mixin.create.displayLink.DisplayLinkBlockEntityMixin;
+import com.vladiscrafter.createidlx.util.bridge.DisplayLinkVisualizationConfigHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -15,113 +17,123 @@ public class DisplayLinkBehaviour extends BlockEntityBehaviour {
 
     public static final BehaviourType<DisplayLinkBehaviour> TYPE = new BehaviourType<>();
 
-    CompoundTag source;
+    CompoundTag currentProperties;
     String sourceId;
     Component sourceName;
     String attachedLabel;
     CompoundTag sourceConfig;
     ResourceLocation targetDim;
     BlockPos targetPos;
+    String targetBlockName;
     int targetLine;
+    CompoundTag visualization;
 
     public DisplayLinkBehaviour(SmartBlockEntity be) {
         super(be);
     }
 
-    public boolean copyToClipboard(CompoundTag tag, boolean includeLabel, boolean includeConfig, boolean includeTarget) {
-        if (!includeLabel && !includeConfig && !includeTarget) return false;
+    public boolean copyToClipboard(CompoundTag tag, boolean includeLabel, boolean includeConfig,
+                                   boolean includeTarget, boolean includeVisualization) {
+        if (!includeLabel && !includeConfig && !includeTarget && !includeVisualization) return false;
 
-        DisplayLinkBlockEntity displayLink = (DisplayLinkBlockEntity) this.blockEntity;
-        CompoundTag displaySource = new CompoundTag();
+        DisplayLinkBlockEntity copiableLink = (DisplayLinkBlockEntity) this.blockEntity;
 
-        source = displayLink.getSourceConfig().copy();
+        currentProperties = copiableLink.getSourceConfig().copy();
+        CompoundTag savedProperties = new CompoundTag();
 
-        sourceId = source.contains("Id") ? source.getString("Id") : "";
-        if (!sourceId.isEmpty()) displaySource.putString("SourceId", sourceId);
+        sourceId = currentProperties.contains("Id") ? currentProperties.getString("Id") : "";
+        if (!sourceId.isEmpty()) savedProperties.putString("SourceId", sourceId);
 
-        sourceName = displayLink.activeSource != null ? displayLink.activeSource.getName() : null;
-        if (sourceName != null && sourceName.getContents() instanceof TranslatableContents tc) displaySource.putString("SourceKey", tc.getKey());
+        sourceName = copiableLink.activeSource != null ? copiableLink.activeSource.getName() : null;
+        if (sourceName != null && sourceName.getContents() instanceof TranslatableContents tc) savedProperties.putString("SourceKey", tc.getKey());
 
-        attachedLabel = source.contains("Label") ? source.getString("Label") : "";
-        if (includeLabel) displaySource.putString("AttachedLabel", attachedLabel);
+        attachedLabel = currentProperties.contains("Label") ? currentProperties.getString("Label") : "";
+        if (includeLabel) savedProperties.putString("AttachedLabel", attachedLabel);
 
         sourceConfig = new CompoundTag();
-        for (String setting : source.getAllKeys()) {
-            if (!setting.equals("Id") && !setting.equals("Label")) sourceConfig.put(setting, source.get(setting).copy());
+        for (String setting : currentProperties.getAllKeys()) {
+            if (!setting.equals("Id") && !setting.equals("Label")) sourceConfig.put(setting, currentProperties.get(setting).copy());
         }
-        if (includeConfig && !sourceConfig.isEmpty()) displaySource.put("SourceConfig", sourceConfig.copy());
+        if (includeConfig && !sourceConfig.isEmpty()) savedProperties.put("SourceConfig", sourceConfig.copy());
 
-        targetDim = displayLink.getLevel().dimension().location();
-        targetPos = displayLink.getTargetPosition();
-        targetLine = displayLink.targetLine;
-
+        targetDim = copiableLink.getLevel().dimension().location();
+        targetPos = copiableLink.getTargetPosition();
+        targetBlockName = copiableLink.getLevel().getBlockState(targetPos).getBlock().getDescriptionId();
+        targetLine = copiableLink.targetLine;
         if (includeTarget && targetDim != null && targetPos != null) {
-            displaySource.putString("TargetDim", targetDim.toString());
-            displaySource.put("TargetPos", NbtUtils.writeBlockPos(targetPos));
-            displaySource.putInt("TargetLine", targetLine);
+            savedProperties.putString("TargetDim", targetDim.toString());
+            savedProperties.put("TargetPos", NbtUtils.writeBlockPos(targetPos));
+            savedProperties.putString("TargetBlockName", targetBlockName);
+            savedProperties.putInt("TargetLine", targetLine);
         }
 
-        if (displaySource.isEmpty()) return false;
+        visualization = ((DisplayLinkVisualizationConfigHolder) copiableLink).createidlx$getVisualizationConfig();
+        if (includeVisualization && !visualization.isEmpty()) {
+            savedProperties.put("Visualization", visualization.copy());
+        }
 
-        tag.put("DisplaySource", displaySource);
+        if (savedProperties.isEmpty()) return false;
+
+        tag.put("DisplaySource", savedProperties);
         return true;
     }
 
-    public boolean applyFromClipboard(CompoundTag displaySourceTag, boolean includeLabel, boolean includeConfig, boolean includeTarget) {
-        if (!includeLabel && !includeConfig && !includeTarget) return false;
-        if (displaySourceTag == null || displaySourceTag.isEmpty()) return false;
+    public boolean applyFromClipboard(CompoundTag savedProperties, boolean includeLabel, boolean includeConfig,
+                                      boolean includeTarget, boolean includeVisualization) {
+        if (!includeLabel && !includeConfig && !includeTarget && !includeVisualization) return false;
+        if (savedProperties == null || savedProperties.isEmpty()) return false;
 
-        DisplayLinkBlockEntity be = (DisplayLinkBlockEntity) this.blockEntity;
+        DisplayLinkBlockEntity inheritingLink = (DisplayLinkBlockEntity) this.blockEntity;
 
-        String clipboardSourceId = displaySourceTag.getString("SourceId");
-        CompoundTag currentSource = be.getSourceConfig().copy();
+        String clipboardSourceId = savedProperties.getString("SourceId");
+        CompoundTag currentSource = inheritingLink.getSourceConfig().copy();
         String currentSourceId = currentSource.contains("Id") ? currentSource.getString("Id") : "";
         boolean sameSource = clipboardSourceId.equals(currentSourceId);
 
-        if (includeLabel && displaySourceTag.contains("AttachedLabel")) currentSource.putString("Label", displaySourceTag.getString("AttachedLabel"));
+        if (includeLabel && savedProperties.contains("AttachedLabel")) {
+            currentSource.putString("Label", savedProperties.getString("AttachedLabel"));
+        }
 
-        if (includeConfig && sameSource && displaySourceTag.contains("SourceConfig")) {
-            CompoundTag clipboardConfig = displaySourceTag.getCompound("SourceConfig");
+        if (includeConfig && sameSource && savedProperties.contains("SourceConfig")) {
+            CompoundTag clipboardConfig = savedProperties.getCompound("SourceConfig");
             for (String key : clipboardConfig.getAllKeys()) {
                 if (!key.equals("Id") && !key.equals("Label")) currentSource.put(key, clipboardConfig.get(key).copy());
             }
         }
 
-        if (includeTarget && displaySourceTag.contains("TargetDim")) {
-            targetPos = NbtUtils.readBlockPos(displaySourceTag, "TargetPos").orElse(BlockPos.ZERO);
-            targetLine = displaySourceTag.getInt("TargetLine");
+        if (includeTarget && savedProperties.contains("TargetDim")) {
+            targetPos = NbtUtils.readBlockPos(savedProperties, "TargetPos").orElse(BlockPos.ZERO);
+            targetBlockName = savedProperties.getString("TargetBlockName");
+            targetLine = savedProperties.getInt("TargetLine");
 
-            be.target(targetPos);
-            be.targetLine = targetLine;
+            inheritingLink.target(targetPos);
+            inheritingLink.targetLine = targetLine;
         }
 
-        be.setSourceConfig(currentSource.copy());
-        source = currentSource.copy();
-        sourceId = source.contains("Id") ? source.getString("Id") : "";
-        attachedLabel = source.contains("Label") ? source.getString("Label") : "";
+        if (includeVisualization && savedProperties.contains("Visualization")) {
+            visualization = savedProperties.getCompound("Visualization");
+            ((DisplayLinkVisualizationConfigHolder) inheritingLink).createidlx$setVisualizationConfig(visualization);
+        }
+
+        inheritingLink.setSourceConfig(currentSource.copy());
+        currentProperties = currentSource.copy();
+        sourceId = currentProperties.contains("Id") ? currentProperties.getString("Id") : "";
+        attachedLabel = currentProperties.contains("Label") ? currentProperties.getString("Label") : "";
 
         sourceConfig = new CompoundTag();
-        for (String setting : source.getAllKeys()) {
+        for (String setting : currentProperties.getAllKeys()) {
             if (!setting.equals("Id") && !setting.equals("Label"))
-                sourceConfig.put(setting, source.get(setting).copy());
+                sourceConfig.put(setting, currentProperties.get(setting).copy());
         }
 
-        be.setChanged();
-        be.notifyUpdate();
-        be.updateGatheredData();
+        inheritingLink.setChanged();
+        inheritingLink.notifyUpdate();
+        inheritingLink.updateGatheredData();
         return true;
     }
 
     @Override
     public BehaviourType<?> getType() {
         return TYPE;
-    }
-
-    public CompoundTag getSource() {
-        return source;
-    }
-
-    public void setSource(CompoundTag source) {
-        this.source = (source != null) ? source.copy() : new CompoundTag();
     }
 }

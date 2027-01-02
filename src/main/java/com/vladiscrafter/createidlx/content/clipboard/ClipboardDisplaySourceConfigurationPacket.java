@@ -7,8 +7,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 
-public record ClipboardDisplaySourceConfigurationPacket(
-        BlockPos pos, boolean paste, boolean includeLabel, boolean includeConfig, boolean includeTarget) implements CustomPacketPayload {
+public record ClipboardDisplaySourceConfigurationPacket(BlockPos pos, boolean paste, boolean includeLabel, boolean includeConfig,
+                                                        boolean includeTarget, boolean includeVisualization) implements CustomPacketPayload {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClipboardDisplaySourceConfigurationPacket> STREAM_CODEC =
             StreamCodec.composite(
                     BlockPos.STREAM_CODEC, ClipboardDisplaySourceConfigurationPacket::pos,
@@ -16,6 +16,7 @@ public record ClipboardDisplaySourceConfigurationPacket(
                     ByteBufCodecs.BOOL, ClipboardDisplaySourceConfigurationPacket::includeLabel,
                     ByteBufCodecs.BOOL, ClipboardDisplaySourceConfigurationPacket::includeConfig,
                     ByteBufCodecs.BOOL, ClipboardDisplaySourceConfigurationPacket::includeTarget,
+                    ByteBufCodecs.BOOL, ClipboardDisplaySourceConfigurationPacket::includeVisualization,
                     ClipboardDisplaySourceConfigurationPacket::new
             );
 

@@ -4,13 +4,20 @@ import com.vladiscrafter.createidlx.config.CIDLXConfigs;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 
-public final class MarqueeEffectTruncatedLabel {
+public final class ScrollingTruncatedString {
 
-    private MarqueeEffectTruncatedLabel() {}
+    private ScrollingTruncatedString() {}
 
-    public static void render(GuiGraphics graphics, Font font, String text, int textX, int textY, int width, boolean isSourceTypeSelector, long lastStateChangeMillis) {
-        if (text == null || text.isEmpty()) return;
+    public static void draw(GuiGraphics graphics, Font font, String textS, int textX, int textY, int width, boolean isSourceTypeSelector, long lastStateChangeMillis) {
+        draw(graphics, font, Component.literal(textS), textX, textY, width, isSourceTypeSelector, lastStateChangeMillis);
+    }
+
+    public static void draw(GuiGraphics graphics, Font font, Component textC, int textX, int textY, int width, boolean isSourceTypeSelector, long lastStateChangeMillis) {
+        if (textC == null) return;
+        String text = textC.getString();
+        if (text.isBlank()) return;
 
         final boolean addMarqueeEffectToTruncatedStrings = CIDLXConfigs.client.addMarqueeEffectToTruncatedStrings.get();
         final long fixedCharTravelTime = (long) CIDLXConfigs.client.fixedCharTravelTime.get();
@@ -22,15 +29,14 @@ public final class MarqueeEffectTruncatedLabel {
         final boolean isMaximalStringTravelTimeSpecified = maximalStringTravelTime > 0;
         final boolean isMinimalStringTravelTimeSpecified = minimalStringTravelTime > 0;
 
-        int textWidth = font.width(text);
-        int offset = 0;
+        int textWidth = font.width(text), offset;
 
         int availableWidthForCheck = Math.max(0, width - 6);
         int availableWidth = isSourceTypeSelector ? Math.max(0, width - 8) : Math.max(0, width - 10);
 
         if (textWidth <= availableWidthForCheck) {
-            if (isSourceTypeSelector) graphics.drawString(font, text, textX - offset, textY, 0xFFFFFF, true);
-            else graphics.drawString(font, text, textX - offset + 1, textY - 1, 0xFFFFFF, true);
+            if (isSourceTypeSelector) graphics.drawString(font, textC, textX, textY, 0xFFFFFF, true);
+            else graphics.drawString(font, textC, textX + 1, textY - 1, 0xFFFFFF, true);
             return;
         }
 
@@ -41,7 +47,7 @@ public final class MarqueeEffectTruncatedLabel {
         long pauseMillis = Math.max(0L, stringPauseTime);
         long travelMillis = Math.max(0L,
                 isStringTravelTimeFixed ? fixedStringTravelTime :
-                        isMinimalStringTravelTimeSpecified && isMaximalStringTravelTimeSpecified ? Math.min(Math.max(minimalStringTravelTime, fixedCharTravelTime * overflow), maximalStringTravelTime) :
+                        isMinimalStringTravelTimeSpecified && isMaximalStringTravelTimeSpecified ? Math.clamp(fixedCharTravelTime * overflow, minimalStringTravelTime, maximalStringTravelTime) :
                                 isMinimalStringTravelTimeSpecified ? Math.max(minimalStringTravelTime, fixedCharTravelTime * overflow) :
                                         isMaximalStringTravelTimeSpecified ? Math.min(fixedCharTravelTime * overflow, maximalStringTravelTime) :
                                                 fixedCharTravelTime * overflow);
@@ -68,7 +74,7 @@ public final class MarqueeEffectTruncatedLabel {
 
         graphics.enableScissor(minX, stringY, maxX, stringY + font.lineHeight);
         try {
-            graphics.drawString(font, text, stringX, stringY, 0xFFFFFF, true);
+            graphics.drawString(font, textC, stringX, stringY, 0xFFFFFF, true);
         } finally {
             graphics.disableScissor();
         }

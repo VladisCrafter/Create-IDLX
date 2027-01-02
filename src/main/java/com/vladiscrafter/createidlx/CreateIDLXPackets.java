@@ -32,8 +32,12 @@ public final class CreateIDLXPackets {
 
     private static void handleClipboardDisplaySource(ClipboardDisplaySourceConfigurationPacket packet, IPayloadContext pc) {
         pc.enqueueWork(() -> {
-            ServerPlayer player = (ServerPlayer) pc.player();
+            if (!(pc.player() instanceof ServerPlayer player)) return;
+            if (player.isSpectator()) return;
+
             Level level = player.level();
+            if (!level.isLoaded(packet.pos())) return;
+            if (!player.canInteractWithBlock(packet.pos(), 20)) return;
 
             BlockEntity be = level.getBlockEntity(packet.pos());
             if (!(be instanceof DisplayLinkBlockEntity displayLink)) return;
@@ -46,7 +50,8 @@ public final class CreateIDLXPackets {
 
             if (!packet.paste()) {
                 CompoundTag copied = new CompoundTag();
-                if (!behaviour.copyToClipboard(copied, packet.includeLabel(), packet.includeConfig(), packet.includeTarget())) return;
+                if (!behaviour.copyToClipboard(copied, packet.includeLabel(),
+                        packet.includeConfig(), packet.includeTarget(), packet.includeVisualization())) return;
 
                 clipboardContent = clipboardContent.setType(ClipboardType.WRITTEN);
                 clipboardContent = clipboardContent.setCopiedValues(copied);
@@ -58,7 +63,8 @@ public final class CreateIDLXPackets {
             if (copiedValues == null) return;
 
             behaviour.applyFromClipboard(
-                    copiedValues.getCompound("DisplaySource"), packet.includeLabel(), packet.includeConfig(), packet.includeTarget());
+                    copiedValues.getCompound("DisplaySource"), packet.includeLabel(),
+                    packet.includeConfig(), packet.includeTarget(), packet.includeVisualization());
         });
     }
 }
