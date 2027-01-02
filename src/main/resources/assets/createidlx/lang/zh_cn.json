@@ -95,7 +95,7 @@
   "createidlx.gui.rich_label_editor.placeholder_config.flags.shared.tooltip_enabled": "启用",
   "createidlx.gui.rich_label_editor.placeholder_config.flags.shared.tooltip_disabled": "禁用",
   "createidlx.gui.rich_label_editor.placeholder_config.flags.shared.tooltip_example": "例如：",
-  "createidlx.gui.rich_label_editor.placeholder_config.flags.shared.tooltip_example_dynamic": "例如当格式输出符为 %s 时：",
+  "createidlx.gui.rich_label_editor.placeholder_config.flags.shared.tooltip_example_dynamic": "例如当原格式输出符为 %s 时：",
   "createidlx.gui.rich_label_editor.placeholder_config.flags.escaped": "被转义",
   "createidlx.gui.rich_label_editor.placeholder_config.flags.escaped.tooltip_header": "转义",
   "createidlx.gui.rich_label_editor.placeholder_config.flags.escaped.tooltip_1": "\n将输入的格式输出符视为正常文本\n而非输入数据字符串和对它的处理\n",
